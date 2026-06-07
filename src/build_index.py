@@ -1,8 +1,8 @@
 """Build ChromaDB vector index from processed JSONL.
 
 Usage:
-  python scripts/build_index.py                              # Default: sample
-  python scripts/build_index.py --input Output/full/wto_documents_full.jsonl
+  python src/build_index.py                              # Default: sample
+  python src/build_index.py --input Output/full/wto_documents_full.jsonl
 """
 
 import sys
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from rag.indexer import build_index
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_JSONL = PROJECT_ROOT / "Output" / "sample" / "wto_sample.jsonl"
+DEFAULT_JSONL = PROJECT_ROOT / "output" / "sample" / "wto_sample.jsonl"
 
 
 def main():

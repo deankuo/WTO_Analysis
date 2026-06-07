@@ -12,7 +12,7 @@ from utils.processor import WTODocumentProcessor
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = PROJECT_ROOT / "WTO_DSB_Cases"
 METADATA_CSV = PROJECT_ROOT / "data" / "wto_cases.csv"
-OUTPUT_DIR = PROJECT_ROOT / "Output" / "sample"
+OUTPUT_DIR = PROJECT_ROOT / "output" / "sample"
 
 SAMPLE_CASES = ['135', '624', '625', '626']
 

@@ -60,17 +60,17 @@ suppressPackageStartupMessages({
 # 1. LOAD DATA
 # =============================================================================
 
-dyadic <- read.csv("Data/wto_dyadic_enriched.csv",
+dyadic <- read.csv("data/wto_dyadic_enriched.csv",
                    stringsAsFactors = FALSE, fileEncoding = "UTF-8")
-trade  <- read.csv("Data/bilateral_trade_wto.csv",  stringsAsFactors = FALSE)
-meta   <- read.csv("Data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
+trade  <- read.csv("data/bilateral_trade_wto.csv",  stringsAsFactors = FALSE)
+meta   <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
 cat("Dyadic rows total:", nrow(dyadic), "\n")
 
 # Factor Analysis
 dimensions <- dyadic %>%
     filter(!(relationship %in% c("complainant-third_party", "third_party-respondent"))) %>%
-    select(rhetorical_aggressiveness, escalation_ultimatum, domestic_victimhood) %>%
+    select(rhetorical_aggressiveness, escalation_ultimatum, domestic_victimhood, systemic_reach) %>%
     na.omit() # drop cases after 2024
 fa <- factanal(dimensions,
                factors = 1,
@@ -946,9 +946,9 @@ p_h3_margins <- ggplot(pred_plot_h3,
 
 p_h3_margins
 
-ggsave("Data/Output/h3_margins.pdf", p_h3_margins,
+ggsave("data/output/h3_margins.pdf", p_h3_margins,
        width = 5, height = 4, device = cairo_pdf)
-ggsave("Data/Output/h3_margins.png", p_h3_margins,
+ggsave("data/output/h3_margins.png", p_h3_margins,
        width = 5, height = 4, dpi = 300)
 cat("H3 marginal effects plot saved.\n")
 
@@ -993,14 +993,14 @@ cat("Severity mean (non-ally):",
 
 # H4.1 — Core IVs only
 lm_h4_1 <- lm(log_disp_trade ~
-                  atopally +
+                  atopally *
                   severity_score +
                   decade,
               data = h4_data)
 
 # H4.2 — + Economic controls (exp_dep_cr, GDP/cap)
 lm_h4_2 <- lm(log_disp_trade ~
-                  atopally +
+                  atopally *
                   severity_score +
                   exp_dep_cr +
                   log_gdppc_c +
@@ -1010,7 +1010,7 @@ lm_h4_2 <- lm(log_disp_trade ~
 
 # H4.3 — + Political/relational controls (democracy, UN voting, litigation experience, third parties)
 lm_h4_3 <- lm(log_disp_trade ~
-                  atopally +
+                  atopally *
                   democracy_c +
                   severity_score +
                   exp_dep_cr +
@@ -1025,9 +1025,9 @@ lm_h4_3 <- lm(log_disp_trade ~
 
 # H4.4 — + Dispute type (product vs. policy case)
 lm_h4_4 <- lm(log_disp_trade ~
-                  atopally +
-                  democracy_c +
+                  atopally *
                   severity_score +
+                  democracy_c +
                   exp_dep_cr +
                   log_gdppc_c +
                   log_gdppc_r +
@@ -1268,6 +1268,20 @@ coef_map_h4 <- list(
   "is_product_case" = "Product Case"
 )
 
+coef_map_h4_full <- list(
+  "atopally"        = "ATOP Alliance",
+  "severity_score"  = "Dispute Severity",
+  "exp_dep_cr"      = "Export Dependence",
+  "democracy_c"     = "Complainant Democracy",
+  "log_gdppc_c"     = "GDP/cap: Complainant",
+  "log_gdppc_r"     = "GDP/cap: Respondent",
+  "ip_distance"     = "UN Voting Distance",
+  "log_cum_comp"    = "Cumul. Complaints",
+  "log_cum_resp"    = "Cumul. Respondent",
+  "n_third_parties" = "N Third Parties",
+  "is_product_case" = "Product Case"
+)
+
 # H3 clustered SE overrides (dyad-year logit, 3 models; GLM uses z-test → Pr(>|z|))
 h3_ses <- list(
   clust_h3_1[, "Std. Error"],
@@ -1339,11 +1353,11 @@ screenreg(
 # ---------------------------------------------------------------------------
 # LaTeX: H2 ordered logit (primary)
 # ---------------------------------------------------------------------------
-dir.create("Data/Output", showWarnings = FALSE, recursive = TRUE)
+dir.create("data/Output", showWarnings = FALSE, recursive = TRUE)
 
 texreg(
   list(tr_ol1, tr_ol2, tr_ol3, tr_ol4),
-  file               = "Data/Output/h2_ordlogit_results.tex",
+  file               = "data/output/h2_ordlogit_results.tex",
   custom.model.names = c("Baseline", "+Node Attrs", "+UN Voting", "+Severity"),
   custom.coef.map    = coef_map_h2,
   omit.coef          = "decade",
@@ -1355,7 +1369,7 @@ texreg(
   booktabs           = TRUE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h2_ordlogit_results.tex")
+post_process_tex("data/output/h2_ordlogit_results.tex")
 cat("H2 ordinal logit LaTeX saved.\n")
 
 # ---------------------------------------------------------------------------
@@ -1365,7 +1379,7 @@ texreg(
   list(extract_cox_robust(cox_h2_1),
        extract_cox_robust(cox_h2_2),
        extract_cox_robust(cox_h2_3)),
-  file               = "Data/Output/h2_cox_results.tex",
+  file               = "data/output/h2_cox_results.tex",
   custom.model.names = c("Baseline", "+Node Attrs", "+Full"),
   custom.coef.map    = coef_map_h2,
   digits             = 3,
@@ -1376,7 +1390,7 @@ texreg(
   booktabs           = TRUE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h2_cox_results.tex")
+post_process_tex("data/output/h2_cox_results.tex")
 cat("H2 Cox robustness LaTeX saved.\n")
 
 # ---------------------------------------------------------------------------
@@ -1386,7 +1400,7 @@ texreg(
   list(m_h3_1_glm, m_h3_2_glm, m_h3_3_glm),
   override.se        = h3_ses,
   override.pvalues   = h3_pvs,
-  file               = "Data/Output/h3_logit_results.tex",
+  file               = "data/output/h3_logit_results.tex",
   custom.model.names = c("Baseline", "+Interact", "+DemInteract"),
   custom.coef.map    = coef_map_h3,
   omit.coef          = "factor\\(decade\\)",
@@ -1399,7 +1413,7 @@ texreg(
   dcolumn            = FALSE,
   custom.note        = "Cluster-robust SE by dyad."
 )
-post_process_tex("Data/Output/h3_logit_results.tex")
+post_process_tex("data/output/h3_logit_results.tex")
 cat("H3 logit LaTeX saved.\n")
 
 # ---------------------------------------------------------------------------
@@ -1438,10 +1452,10 @@ texreg(
   list(lm_h4_1, lm_h4_2, lm_h4_3, lm_h4_4),
   override.se        = h4_ses,
   override.pvalues   = h4_pvs,
-  file               = "Data/Output/h4_ols_results.tex",
+  file               = "data/output/h4_ols_results.tex",
   custom.model.names = c("Core IVs", "+Economic", "+Political", "Full"),
-  custom.coef.map    = coef_map_h4,
-  omit.coef          = "democracy_c|log_gdppc|ip_distance|n_third_parties|decade",
+  custom.coef.map    = coef_map_h4_full,
+  omit.coef          = "decade",
   digits             = 3,
   caption            = "Alliance and Bilateral Disputed Trade: OLS (H4)",
   caption.above      = TRUE,
@@ -1450,8 +1464,7 @@ texreg(
   booktabs           = TRUE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h4_ols_results.tex",
-                 other_controls = c("No", "Yes", "Yes", "Yes"))
+post_process_tex("data/output/h4_ols_results.tex")
 cat("H4 OLS LaTeX saved.\n")
 
 modelsummary(
@@ -1505,7 +1518,7 @@ coef_map_h4_main <- list(
 # ---- H2 ordlogit: main paper table ----
 texreg(
   list(tr_ol1, tr_ol2, tr_ol3, tr_ol4),
-  file               = "Data/Output/h2_ordlogit_main.tex",
+  file               = "data/output/h2_ordlogit_main.tex",
   custom.model.names = c("Baseline", "+Node Attrs", "+UN Voting", "+Severity"),
   custom.coef.map    = coef_map_h2_main,
   omit.coef          = "decade",
@@ -1517,7 +1530,7 @@ texreg(
   booktabs           = TRUE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h2_ordlogit_main.tex")
+post_process_tex("data/output/h2_ordlogit_main.tex")
 cat("H2 ordlogit main table saved.\n")
 
 # ---- H2 Cox: main paper table ----
@@ -1525,7 +1538,7 @@ texreg(
   list(extract_cox_robust(cox_h2_1),
        extract_cox_robust(cox_h2_2),
        extract_cox_robust(cox_h2_3)),
-  file               = "Data/Output/h2_cox_main.tex",
+  file               = "data/output/h2_cox_main.tex",
   custom.model.names = c("Baseline", "+Node Attrs", "+Full"),
   custom.coef.map    = coef_map_h2_main,
   digits             = 3,
@@ -1536,7 +1549,7 @@ texreg(
   booktabs           = TRUE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h2_cox_main.tex")
+post_process_tex("data/output/h2_cox_main.tex")
 cat("H2 Cox main table saved.\n")
 
 # ---- H3 logit: main paper table ----
@@ -1544,7 +1557,7 @@ texreg(
   list(m_h3_1_glm, m_h3_2_glm, m_h3_3_glm),
   override.se        = h3_ses,
   override.pvalues   = h3_pvs,
-  file               = "Data/Output/h3_logit_main.tex",
+  file               = "data/output/h3_logit_main.tex",
   custom.model.names = c("Baseline", "+Interact", "+DemInteract"),
   custom.coef.map    = coef_map_h3_main,
   omit.coef          = "factor\\(decade\\)",
@@ -1557,7 +1570,7 @@ texreg(
   dcolumn            = FALSE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h3_logit_main.tex")
+post_process_tex("data/output/h3_logit_main.tex")
 cat("H3 logit main table saved.\n")
 
 # ---- H4 OLS: main paper table ----
@@ -1565,7 +1578,7 @@ texreg(
   list(lm_h4_1, lm_h4_2, lm_h4_3, lm_h4_4),
   override.se        = h4_ses,
   override.pvalues   = h4_pvs,
-  file               = "Data/Output/h4_ols_main.tex",
+  file               = "data/output/h4_ols_main.tex",
   custom.model.names = c("Core IVs", "+Economic", "+Political", "Full"),
   custom.coef.map    = coef_map_h4_main,
   omit.coef          = "democracy_c|log_gdppc|ip_distance|n_third_parties|decade",
@@ -1577,7 +1590,7 @@ texreg(
   booktabs           = TRUE,
   custom.note        = ""
 )
-post_process_tex("Data/Output/h4_ols_main.tex",
+post_process_tex("data/output/h4_ols_main.tex",
                  other_controls = c("No", "Yes", "Yes", "Yes"))
 cat("H4 OLS main table saved.\n")
 
@@ -1589,7 +1602,7 @@ htmlreg(
        m_h3_1_glm, m_h3_2_glm, m_h3_3_glm),
   override.se      = c(list(NULL, NULL, NULL, NULL), h3_ses),
   override.pvalues = c(list(NULL, NULL, NULL, NULL), h3_pvs),
-  file               = "Data/Output/h2_h3_results.html",
+  file               = "data/output/h2_h3_results.html",
   custom.model.names = c("H2(1)", "H2(2)", "H2(3)", "H2(4)",
                          "H3(1)", "H3(2)", "H3(3)"),
   custom.coef.map    = c(coef_map_h2,
@@ -1598,6 +1611,6 @@ htmlreg(
   digits             = 3,
   caption            = "Alliance Effects on WTO Dispute Behavior (H2 & H3)"
 )
-cat("HTML saved to Data/Output/h2_h3_results.html\n")
+cat("HTML saved to data/output/h2_h3_results.html\n")
 
 cat("\n=== Done ===\n")

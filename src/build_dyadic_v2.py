@@ -10,7 +10,7 @@ Expands each case into dyadic rows:
 ISO3 / COW codes looked up from wto_mem_list.csv (+ baci_to_iso3_mapping.csv fallback).
 
 Usage:
-  python scripts/build_dyadic_v2.py
+  python src/build_dyadic_v2.py
 """
 
 import os
@@ -19,7 +19,7 @@ import pandas as pd
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def p(filename):
-    return os.path.join(BASE, "Data", filename)
+    return os.path.join(BASE, "data", filename)
 
 
 # ── name harmonization ────────────────────────────────────────────────────────

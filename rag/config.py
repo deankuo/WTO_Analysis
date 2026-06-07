@@ -27,18 +27,18 @@ SEVERITY_MODEL = "gpt-5-mini"     # Task B severity scoring
 RERANK_MODEL = "rerank-v3.5"                      # Cohere reranking
 
 # ── Store paths (pre-built, read-only) ────────────────────────
-CHROMA_DB_DIR = str(PROJECT_ROOT / "Data" / "stores" / "chroma_db")
-PARENT_STORE_DIR = str(PROJECT_ROOT / "Data" / "stores" / "parent_store")
-BM25_INDEX_PATH = str(PROJECT_ROOT / "Data" / "stores" / "bm25_index.pkl")
-BM25_PER_CASE_PATH = str(PROJECT_ROOT / "Data" / "stores" / "bm25_per_case.pkl")
+CHROMA_DB_DIR = str(PROJECT_ROOT / "data" / "stores" / "chroma_db")
+PARENT_STORE_DIR = str(PROJECT_ROOT / "data" / "stores" / "parent_store")
+BM25_INDEX_PATH = str(PROJECT_ROOT / "data" / "stores" / "bm25_index.pkl")
+BM25_PER_CASE_PATH = str(PROJECT_ROOT / "data" / "stores" / "bm25_per_case.pkl")
 CHROMA_COLLECTION_NAME = "wto_child_chunks"
 
 # ── Data paths ────────────────────────────────────────────────
-JSONL_PATH = str(PROJECT_ROOT / "Data" / "WTO" / "wto_documents_full.jsonl")
-LABELED_JSONL_PATH = str(PROJECT_ROOT / "Data" / "WTO" / "wto_documents_labeled.jsonl")
-CASES_CSV_PATH = str(PROJECT_ROOT / "Data" / "wto_cases_v2.csv")
-HS_MAPPING_PATH = str(PROJECT_ROOT / "Data" / "hs_section_mapping.json")
-OUTPUT_DIR = str(PROJECT_ROOT / "Data" / "Output")
+JSONL_PATH = str(PROJECT_ROOT / "data" / "WTO" / "wto_documents_full.jsonl")
+LABELED_JSONL_PATH = str(PROJECT_ROOT / "data" / "WTO" / "wto_documents_labeled.jsonl")
+CASES_CSV_PATH = str(PROJECT_ROOT / "data" / "wto_cases_v2.csv")
+HS_MAPPING_PATH = str(PROJECT_ROOT / "data" / "hs_section_mapping.json")
+OUTPUT_DIR = str(PROJECT_ROOT / "data" / "output")
 
 # ── Chunking params (must match ingest.py values) ────────────
 SHORT_DOC_TOKEN_THRESHOLD = 6000

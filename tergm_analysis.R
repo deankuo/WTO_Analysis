@@ -20,7 +20,7 @@
 #
 # Data issues fixed vs prior version:
 #   - EUN node attrs now come directly from country_meta (imputed by
-#     scripts/impute_eun_meta.py); old _1-suffix extraction block removed.
+#     src/impute_eun_meta.py); old _1-suffix extraction block removed.
 #   - atopally_t1/t2/t3 do NOT exist in ergm_dyad_year_eun.csv; removed.
 #   - label_t1/depth_index_t1 etc. do NOT exist; removed.
 #   - fdi (% of GDP) removed from node_impute_vars; ambiguous for EUN.
@@ -50,13 +50,13 @@ suppressPackageStartupMessages({
 # 1. READ DATA
 # ===========================================================================
 
-ergm_panel   <- read.csv("Data/ergm_dyad_year_eun.csv",    stringsAsFactors = FALSE)
-country_meta <- read.csv("Data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
+ergm_panel   <- read.csv("data/ergm_dyad_year_eun.csv",    stringsAsFactors = FALSE)
+country_meta <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
-# EUN is now directly in country_meta (imputed via scripts/impute_eun_meta.py).
+# EUN is now directly in country_meta (imputed via src/impute_eun_meta.py).
 # The following check guards against re-runs on older country_meta files.
 if (!"EUN" %in% country_meta$iso3c) {
-  stop("EUN not found in country_meta. Run: python scripts/impute_eun_meta.py --write")
+  stop("EUN not found in country_meta. Run: python src/impute_eun_meta.py --write")
 }
 
 cat("Panel rows:", nrow(ergm_panel), "\n")
@@ -568,7 +568,7 @@ end_time <- Sys.time()
 execution_time <- end_time - start_time
 print(execution_time)
 cat("\n--- Model 0 (No-EUN) ---\n"); summary(model0)
-saveRDS(model0, "Data/Output/model0_robust.rds")
+saveRDS(model0, "data/output/model0_robust.rds")
 gc()
 
 # --- Model 1: Full node set + structural + trade ---
@@ -606,7 +606,7 @@ end_time <- Sys.time()
 execution_time <- end_time - start_time
 print(execution_time)
 cat("\n--- Model 1 ---\n"); summary(model1)
-saveRDS(model1, "Data/Output/model1_robust.rds")
+saveRDS(model1, "data/output/model1_robust.rds")
 gc()
 
 # --- Model 2: + UN Voting Alignment (IP-complete; novel geopolitical channel) ---
@@ -645,7 +645,7 @@ end_time <- Sys.time()
 execution_time <- end_time - start_time
 print(execution_time)
 cat("\n--- Model 2 ---\n"); summary(model2)
-saveRDS(model2, "Data/Output/model2_robust.rds")
+saveRDS(model2, "data/output/model2_robust.rds")
 gc()
 
 # --- Model 3: + Alliance & UN Alignment (IP-complete; both political channels) ---
@@ -684,7 +684,7 @@ end_time <- Sys.time()
 execution_time <- end_time - start_time
 print(execution_time)
 cat("\n--- Model 3 ---\n"); summary(model3)
-saveRDS(model3, "Data/Output/model3_robust.rds")
+saveRDS(model3, "data/output/model3_robust.rds")
 gc()
 
 # --- Model 4: + Democracy (IP+dem-complete; ally + UN IP + democracy) ---
@@ -726,7 +726,7 @@ end_time <- Sys.time()
 execution_time <- end_time - start_time
 print(execution_time)
 cat("\n--- Model 4 ---\n"); summary(model4)
-saveRDS(model4, "Data/Output/model4_robust.rds")
+saveRDS(model4, "data/output/model4_robust.rds")
 gc()
 
 # ===========================================================================
@@ -798,7 +798,7 @@ cat("model4  :", paste(names(coef(model4)),  collapse=", "), "\n")
 # ---------------------------------------------------------------------------
 # To reload and inspect a saved model:
 #
-#   m2 <- readRDS("Data/Output/model2.rds")
+#   m2 <- readRDS("data/output/model2.rds")
 #   summary(m2)                        # full table with CIs
 #   names(coef(m2))                    # raw btergm coefficient names
 #   texreg::extract(m2)@coef.names    # names as texreg sees them
@@ -1100,14 +1100,14 @@ screenreg(
 # HTML output (all models)
 htmlreg(
   tr_list_full,
-  file               = "Data/Output/tergm_results_robust.html",
+  file               = "data/output/tergm_results_robust.html",
   custom.model.names = model_names_long,
   custom.coef.map    = coef_map,
   digits             = 3,
   caption            = "TERGM Results: WTO Dispute Initiation (Complainant $\\to$ Respondent), 1995--2024",
   caption.above      = TRUE
 )
-cat("HTML results saved to Data/Output/tergm_results.html\n")
+cat("HTML results saved to data/output/tergm_results.html\n")
 
 paper_note <- paste0(
   "\\textit{Notes:} Bootstrapped TERGM via \\texttt{btergm} (R = ", BTERGM_BOOTS, " replications). ",
@@ -1126,7 +1126,7 @@ paper_note <- paste0(
 # LaTeX — main paper table (M0–M3, without M1L to keep width manageable)
 texreg(
   tr_list_paper,
-  file               = "Data/Output/tergm_results_robust.tex",
+  file               = "data/output/tergm_results_robust.tex",
   custom.model.names = model_names_long,
   custom.coef.map    = coef_map,
   digits             = 3,
@@ -1140,13 +1140,13 @@ texreg(
   longtable          = FALSE,
   custom.note        = paper_note
 )
-post_process_tex("Data/Output/tergm_results_robust.tex")
-cat("LaTeX (paper) saved to Data/Output/tergm_results.tex\n")
+post_process_tex("data/output/tergm_results_robust.tex")
+cat("LaTeX (paper) saved to data/output/tergm_results.tex\n")
 
 # LaTeX — slides table (M1–M4: progressive channel addition)
 texreg(
   tr_list_slides,
-  file               = "Data/Output/tergm_results_slides.tex",
+  file               = "data/output/tergm_results_slides.tex",
   custom.model.names = model_names_slides,
   custom.coef.map    = coef_map,
   digits             = 3,
@@ -1158,8 +1158,8 @@ texreg(
   booktabs           = TRUE,
   dcolumn            = FALSE
 )
-post_process_tex("Data/Output/tergm_results_slides.tex")
-cat("Slides LaTeX saved to Data/Output/tergm_results_slides.tex\n")
+post_process_tex("data/output/tergm_results_slides.tex")
+cat("Slides LaTeX saved to data/output/tergm_results_slides.tex\n")
 
 # ===========================================================================
 # 8. GOODNESS-OF-FIT — All Models (M0–M4), Comparison Plots
@@ -1207,11 +1207,11 @@ reciprocity_stat <- function(object, ...) {
 attr(reciprocity_stat, "label") <- "Arc Reciprocity"   # required by btergm::gof
 
 NGOF_ALL <- 200   # simulations per model
-model0 <- readRDS("./Data/Output/model0.rds")
-model1 <- readRDS("./Data/Output/model1.rds")
-model2 <- readRDS("./Data/Output/model2.rds")
-model3 <- readRDS("./Data/Output/model3.rds")
-model4 <- readRDS("./Data/Output/model4.rds")
+model0 <- readRDS("./data/output/model0.rds")
+model1 <- readRDS("./data/output/model1.rds")
+model2 <- readRDS("./data/output/model2.rds")
+model3 <- readRDS("./data/output/model3.rds")
+model4 <- readRDS("./data/output/model4.rds")
 
 gof_model_list <- list(model0, model1, model2, model3, model4)
 gof_model_lbls <- c("M1: No-EUN", "M2: Baseline", "M3: +UN Align",
@@ -1252,7 +1252,7 @@ gof_all_models <- lapply(seq_along(gof_model_list), function(i) {
         error = function(e) { cat("  FAILED:", conditionMessage(e), "\n"); NULL }
     )
 })
-saveRDS(gof_all_models, "Data/Output/gof_data.rds")
+saveRDS(gof_all_models, "data/output/gof_data.rds")
 
 
 # ---------------------------------------------------------------------------
@@ -1372,7 +1372,7 @@ save_metric_png(
     master_gof_list = gof_all_models,
     model_labels    = gof_model_lbls,
     metric_indices  = 1,   # index 1 = ideg
-    outpath         = "Data/Output/In_degree_comparison.png",
+    outpath         = "data/output/In_degree_comparison.png",
     # main_title      = "Goodness-of-Fit: In-Degree Distribution",
     panel_h  = 5,
     deg_max_x = 10
@@ -1383,7 +1383,7 @@ save_metric_png(
     master_gof_list = gof_all_models,
     model_labels    = gof_model_lbls,
     metric_indices  = 2,   # index 2 = odeg
-    outpath         = "Data/Output/Out_degree_comparison.png",
+    outpath         = "data/output/Out_degree_comparison.png",
     # main_title      = "Goodness-of-Fit: Out-Degree Distribution",
     panel_h  = 5,
     deg_max_x = 10
@@ -1394,7 +1394,7 @@ save_metric_png(
     master_gof_list = gof_all_models,
     model_labels    = gof_model_lbls,
     metric_indices  = 3,   # index 3 = triad.directed
-    outpath         = "Data/Output/PAPER_triad_comparison.png",
+    outpath         = "data/output/PAPER_triad_comparison.png",
     # main_title      = "Goodness-of-Fit: Triad Census",
     panel_h = 6
 )
@@ -1404,7 +1404,7 @@ save_metric_png(
     master_gof_list = gof_all_models,
     model_labels    = gof_model_lbls,
     metric_indices  = 4,   # index 4 = rocpr
-    outpath         = "Data/Output/PAPER_performance_comparison.png",
+    outpath         = "data/output/PAPER_performance_comparison.png",
     # main_title      = "Predictive Performance: ROC & Precision-Recall Curves",
     panel_h = 6
 )
@@ -1414,7 +1414,7 @@ save_metric_png(
     master_gof_list = gof_all_models,
     model_labels    = gof_model_lbls,
     metric_indices  = 5,   # index 5 = reciprocity_stat
-    outpath         = "Data/Output/GOF_Reciprocity.png",
+    outpath         = "data/output/GOF_Reciprocity.png",
     # main_title      = "Goodness-of-Fit: Arc Reciprocity",
     panel_h = 5
 )
@@ -1425,25 +1425,25 @@ save_metric_png(
 
 save(net_list, trade_cov, trade_cov_t1, ally_cov, pta_cov, depth_cov,
      ideal_dist_cov, all_nodes, n_nodes, years,
-     file = "Data/Output/tergm_prepared_data.RData")
+     file = "data/output/tergm_prepared_data.RData")
 
 save(net_list_noeun, trade_cov_noeun, trade_cov_t1_noeun,
      ally_cov_noeun, pta_cov_noeun, ideal_dist_cov_noeun,
      all_nodes_noeun, n_nodes_noeun, years,
-     file = "Data/Output/tergm_prepared_data_noeun.RData")
+     file = "data/output/tergm_prepared_data_noeun.RData")
 
 save(net_list_ip, trade_cov_ip, trade_cov_t1_ip, ally_cov_ip, pta_cov_ip,
      depth_cov_ip, ideal_dist_cov_ip, hhi_cov_ip, export_conc_cov_ip,
      import_dep_cov_ip, all_nodes_ip, n_nodes_ip, nodes_missing_ip, years,
-     file = "Data/Output/tergm_prepared_data_ip.RData")
+     file = "data/output/tergm_prepared_data_ip.RData")
 
 save(net_list_ip_dem, trade_cov_ip_dem, trade_cov_t1_ip_dem, ally_cov_ip_dem,
      pta_cov_ip_dem, depth_cov_ip_dem, ideal_dist_cov_ip_dem, hhi_cov_ip_dem,
      export_conc_cov_ip_dem, import_dep_cov_ip_dem,
      all_nodes_ip_dem, n_nodes_ip_dem, nodes_missing_ip_dem, years,
-     file = "Data/Output/tergm_prepared_data_ip_dem.RData")
+     file = "data/output/tergm_prepared_data_ip_dem.RData")
 
-cat("Network data saved to Data/Output/tergm_prepared_data*.RData\n")
+cat("Network data saved to data/output/tergm_prepared_data*.RData\n")
 
 # ===========================================================================
 # 10. NOTES FOR PAPER
@@ -1476,7 +1476,7 @@ cat("\n",
     "   - CINC: NOT included (COW ends 2016)\n",
     "   - fdi (% GDP): NOT included (ambiguous for EUN)\n",
     "6. EUN node attrs: GDP/pop/GDPPC/WGI/V-Dem/ideal points imputed\n",
-    "   from GDP-weighted member-state aggregation (scripts/impute_eun_meta.py)\n",
+    "   from GDP-weighted member-state aggregation (src/impute_eun_meta.py)\n",
     "7. Section covariates (from bilateral_trade_section_wto.csv via build_ergm_data.py):\n",
     "   - trade_hhi: HHI of dyadic trade across HS sections (within-dyad concentration)\n",
     "     High = trade concentrated in few sectors; low = diversified\n",

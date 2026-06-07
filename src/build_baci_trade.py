@@ -25,8 +25,8 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 # -- Paths --------------------------------------------------------------------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BACI_DIR = os.path.join(BASE_DIR, "Data", "BACI_HS92")
-DATA_DIR = os.path.join(BASE_DIR, "Data")
+BACI_DIR = os.path.join(BASE_DIR, "data", "BACI_HS92")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 OUTPUT_DIR = DATA_DIR  # output CSVs go to Data/
 
 BACI_CC_FILE = os.path.join(BACI_DIR, "country_codes_V202601.csv")

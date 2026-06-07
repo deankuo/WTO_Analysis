@@ -1,6 +1,6 @@
 """Export LocalFileStore parent chunks to a SQLite database for HuggingFace upload.
 
-The LocalFileStore (Data/stores/parent_store/) holds 65k+ files where each
+The LocalFileStore (data/stores/parent_store/) holds 65k+ files where each
 filename is the parent_id key and each file contains UTF-8 JSON: {"text": "..."}.
 
 This script reads every file and writes it into a single SQLite database:
@@ -11,8 +11,8 @@ The resulting .db file is compact (~50-80 MB), trivially uploaded to HF, and
 supports O(log n) key lookups without loading everything into memory.
 
 Usage:
-    python scripts/export_parentstore_sqlite.py \\
-        Data/stores/parent_store \\
+    python src/export_parentstore_sqlite.py \\
+        data/stores/parent_store \\
         parent_store.db
 
 Then upload to the same HF dataset repo:

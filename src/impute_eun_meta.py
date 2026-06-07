@@ -31,8 +31,8 @@ Left as NaN (principled):
   election_binary  : EU Parliament elections are supranational, not comparable to national
 
 Usage:
-    python scripts/impute_eun_meta.py              # dry-run: print summary
-    python scripts/impute_eun_meta.py --write      # write changes to CSV
+    python src/impute_eun_meta.py              # dry-run: print summary
+    python src/impute_eun_meta.py --write      # write changes to CSV
 """
 
 import os
@@ -41,7 +41,7 @@ import numpy as np
 import pandas as pd
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(BASE, "Data")
+DATA = os.path.join(BASE, "data")
 
 WGI_COLS = ["voice", "stability", "efficiency", "reg_quality", "law", "corruption"]
 VDEM_COLS = ["v2x_polyarchy", "v2x_libdem", "v2x_regime"]

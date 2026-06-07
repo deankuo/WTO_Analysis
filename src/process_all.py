@@ -1,8 +1,8 @@
 """Process ALL 626 WTO DSB cases.
 
 Usage:
-  python scripts/process_all.py              # Dry run (no renames)
-  python scripts/process_all.py --rename     # Actually rename files
+  python src/process_all.py              # Dry run (no renames)
+  python src/process_all.py --rename     # Actually rename files
 """
 
 import sys
@@ -16,8 +16,8 @@ from utils.processor import WTODocumentProcessor
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = PROJECT_ROOT / "WTO_DSB_Cases"
-METADATA_CSV = PROJECT_ROOT / "Data" / "wto_cases.csv"
-OUTPUT_DIR = PROJECT_ROOT / "Data" / "WTO"
+METADATA_CSV = PROJECT_ROOT / "data" / "wto_cases.csv"
+OUTPUT_DIR = PROJECT_ROOT / "data" / "WTO"
 
 
 def main():

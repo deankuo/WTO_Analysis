@@ -5,13 +5,13 @@ Two-step classification per case:
   Step 2: LLM classifies into HS sections (1-21) with reasoning.
 
 Inputs:
-  - Data/Output/industry_extraction.csv (product_descriptions, notes from Stage 1)
+  - data/output/industry_extraction.csv (product_descriptions, notes from Stage 1)
   - Data/wto_cases_v2.csv (product column = title-derived ground truth)
   - RAG retrieval (original document text, re-retrieved per case)
 
 Outputs:
-  - Data/Output/case_hs_sections.csv       (one row per case)
-  - Data/Output/case_section_expanded.csv   (one row per case-section pair)
+  - data/output/case_hs_sections.csv       (one row per case)
+  - data/output/case_section_expanded.csv   (one row per case-section pair)
 
 Mutual exclusivity: each case is either PRODUCT or POLICY, never both.
   - PRODUCT: product_descriptions populated, policy empty → sections from products

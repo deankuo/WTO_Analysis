@@ -8,19 +8,19 @@ Output: Data/wto_cases_v2.csv (comprehensive, UTF-8)
 
 Usage:
     # Full scrape (all cases)
-    python scripts/scrape_wto_cases.py
+    python src/scrape_wto_cases.py
 
     # Scrape specific range
-    python scripts/scrape_wto_cases.py --start 1 --end 626
+    python src/scrape_wto_cases.py --start 1 --end 626
 
     # Resume from checkpoint
-    python scripts/scrape_wto_cases.py --resume
+    python src/scrape_wto_cases.py --resume
 
     # Only scrape the status page for titles
-    python scripts/scrape_wto_cases.py --titles-only
+    python src/scrape_wto_cases.py --titles-only
 
     # Skip titles page, only scrape case details (requires existing checkpoint/output)
-    python scripts/scrape_wto_cases.py --details-only
+    python src/scrape_wto_cases.py --details-only
 """
 
 import argparse
@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 # ── Paths ────────────────────────────────────────────────────
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(PROJECT_ROOT, "Data")
+DATA_DIR = os.path.join(PROJECT_ROOT, "data")
 OUTPUT_PATH = os.path.join(DATA_DIR, "wto_cases_v2.csv")
 CHECKPOINT_PATH = os.path.join(DATA_DIR, "wto_cases_v2_checkpoint.csv")
 TITLES_PATH = os.path.join(DATA_DIR, "wto_case_titles.json")

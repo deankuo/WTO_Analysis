@@ -18,7 +18,7 @@
    - [2.4 DESTA Trade Agreement Panel: `desta_panel_1995_2025.csv`](#24-desta-trade-agreement-panel-desta_panel_1995_2025csv)
 3. [WTO Case Data](#3-wto-case-data)
    - [3.1 Case Dataset: `wto_cases_v2.csv`](#31-case-dataset-wto_cases_v2csv)
-   - [3.2 RAG Pipeline Outputs (`Data/Output/`)](#32-rag-pipeline-outputs-dataoutput)
+   - [3.2 RAG Pipeline Outputs (`data/output/`)](#32-rag-pipeline-outputs-dataoutput)
    - [3.3 WTO Dispute Analysis Results](#33-wto-dispute-analysis-results)
 4. [Systematic Missing Data](#4-systematic-missing-data)
    - [4.1 Panel Dataset](#41-panel-dataset-country_meta_1995_2024csv)
@@ -438,7 +438,7 @@ Section-level breakdown of bilateral trade, WTO-filtered. No ATOP/DESTA columns 
 |-----------|-------|
 | Rows | 644 (DS1–DS644) |
 | Columns | 29 |
-| Script | `scripts/scrape_wto_cases.py` (scraped March 2026) |
+| Script | `src/scrape_wto_cases.py` (scraped March 2026) |
 
 Country names harmonized: European Communities → European Union (230 cases); Turkey → Türkiye (119 cases).
 
@@ -491,7 +491,7 @@ Country names harmonized: European Communities → European Union (230 cases); T
 
 ---
 
-### 3.2 RAG Pipeline Outputs (`Data/Output/`)
+### 3.2 RAG Pipeline Outputs (`data/output/`)
 
 All files cover DS1–DS626 (626 cases with PDF documents). Cases DS627–DS644 have no RAG outputs.
 
@@ -807,7 +807,7 @@ Harmonized version of case data with standardized country names for network anal
 
 ## 7. ERGM Analysis Datasets
 
-Constructed by `scripts/build_ergm_data.py` and `DataConstruction.ipynb`. See README for full methodology.
+Constructed by `src/build_ergm_data.py` and `DataConstruction.ipynb`. See README for full methodology.
 
 ### 7.1 `wto_cases_enriched.csv`
 

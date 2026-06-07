@@ -4,13 +4,13 @@ Run AFTER all raw scoring tasks (severity + third_party) and HS classification
 are complete. Computes z-scores over the full population.
 
 Inputs:
-  - Data/Output/severity_scores_raw.csv
-  - Data/Output/third_party_scores_raw.csv (optional)
-  - Data/Output/case_section_expanded.csv (optional, for sector z-scores)
+  - data/output/severity_scores_raw.csv
+  - data/output/third_party_scores_raw.csv (optional)
+  - data/output/case_section_expanded.csv (optional, for sector z-scores)
 
 Outputs:
-  - Data/Output/severity_scores.csv       (complainant, with z-scores)
-  - Data/Output/third_party_scores.csv    (third party, with z-scores)
+  - data/output/severity_scores.csv       (complainant, with z-scores)
+  - data/output/third_party_scores.csv    (third party, with z-scores)
 """
 
 import logging

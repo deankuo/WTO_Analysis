@@ -5,10 +5,10 @@ Constructs ERGM-ready datasets from WTO dispute and trade data.
 
 Outputs
 -------
-Data/wto_cases_enriched.csv         644 rows — case-level: severity + HS + year
-Data/wto_dyadic_enriched.csv        8,373 rows — case-dyad: severity by role + sector trade
-Data/ergm_dyad_year_eun.csv         ~545k rows — directed dyad-year, EU as EUN
-Data/ergm_dyad_year_eu_disagg.csv   EU disputes disaggregated to individual member states
+data/wto_cases_enriched.csv         644 rows — case-level: severity + HS + year
+data/wto_dyadic_enriched.csv        8,373 rows — case-dyad: severity by role + sector trade
+data/ergm_dyad_year_eun.csv         ~545k rows — directed dyad-year, EU as EUN
+data/ergm_dyad_year_eu_disagg.csv   EU disputes disaggregated to individual member states
 
 Design notes
 ------------
@@ -34,8 +34,8 @@ warnings.filterwarnings("ignore")
 
 # ── paths ──────────────────────────────────────────────────────────────────────
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(BASE, "Data")
-OUT  = os.path.join(DATA, "Output")
+DATA = os.path.join(BASE, "data")
+OUT  = os.path.join(DATA, "output")
 
 def p(name): return os.path.join(DATA, name)
 def o(name): return os.path.join(OUT, name)
@@ -851,13 +851,13 @@ def verify_outputs():
     print("\n[Step 8] Verification summary")
     print("=" * 60)
     files = [
-        ("wto_cases_enriched.csv",       "Data"),
-        ("wto_dyadic_enriched.csv",      "Data"),
-        ("ergm_dyad_year_eun.csv",       "Data"),
-        ("ergm_dyad_year_eu_disagg.csv", "Data"),
+        ("wto_cases_enriched.csv",       "data"),
+        ("wto_dyadic_enriched.csv",      "data"),
+        ("ergm_dyad_year_eun.csv",       "data"),
+        ("ergm_dyad_year_eu_disagg.csv", "data"),
     ]
     for fname, loc in files:
-        path = p(fname) if loc=="Data" else o(fname)
+        path = p(fname) if loc=="data" else o(fname)
         if os.path.exists(path):
             df_full = pd.read_csv(path, nrows=0)
             total = sum(1 for _ in open(path, encoding="utf-8")) - 1

@@ -7,10 +7,10 @@ embeds into ChromaDB, stores parents in LocalFileStore, builds BM25 index.
 Run ONCE. After completion, stores are read-only during retrieval.
 
 Usage:
-    python scripts/ingest.py
-    python scripts/ingest.py --label-only   # Only run authoring entity labeling, skip embedding
-    python scripts/ingest.py --skip-label   # Skip labeling, assume already done
-    python scripts/ingest.py --dry-run      # Chunk + stats, no embedding
+    python src/ingest.py
+    python src/ingest.py --label-only   # Only run authoring entity labeling, skip embedding
+    python src/ingest.py --skip-label   # Skip labeling, assume already done
+    python src/ingest.py --dry-run      # Chunk + stats, no embedding
 
 Prerequisites:
     pip install langchain-openai langchain-community langchain-classic chromadb rank-bm25 pandas tqdm pydantic tiktoken
@@ -45,11 +45,11 @@ from pydantic import BaseModel, Field
 # Configuration
 # ============================================================
 
-JSONL_PATH = "./Data/WTO/wto_documents_full.jsonl"
-CHROMA_DB_DIR = "./Data/stores/chroma_db"
-PARENT_STORE_DIR = "./Data/stores/parent_store"
-BM25_INDEX_PATH = "./Data/stores/bm25_index.pkl"
-LABELED_JSONL_PATH = "./Data/WTO/wto_documents_labeled.jsonl"
+JSONL_PATH = "./data/WTO/wto_documents_full.jsonl"
+CHROMA_DB_DIR = "./data/stores/chroma_db"
+PARENT_STORE_DIR = "./data/stores/parent_store"
+BM25_INDEX_PATH = "./data/stores/bm25_index.pkl"
+LABELED_JSONL_PATH = "./data/WTO/wto_documents_labeled.jsonl"
 
 EMBEDDING_MODEL = "text-embedding-3-small"
 LABELING_MODEL = "gpt-5-mini"
@@ -766,7 +766,7 @@ def build_bm25_index(
     return bm25_retriever
 
 
-BM25_PER_CASE_PATH = "./Data/stores/bm25_per_case.pkl"
+BM25_PER_CASE_PATH = "./data/stores/bm25_per_case.pkl"
 
 
 def build_bm25_per_case(

@@ -13,7 +13,7 @@ This project analyzes World Trade Organization (WTO) dispute settlement cases th
 
 ```
 WTO/
-├── Data/
+├── data/
 │   ├── country_meta_1995_2024.csv      # Country-year panel (196 x 30 years, 77 cols)
 │   ├── wto_cases_v2.csv                # Case metadata (644 cases, 29 cols)
 │   ├── wto_cases_harmonized.csv        # Harmonized case data with standardized names
@@ -26,7 +26,7 @@ WTO/
 │   ├── wto_mem_list.csv                # WTO membership list (166 members)
 │   ├── ergm_dyad_year_eun.csv          # ERGM base: ~545k directed dyad-years, EUN as unitary actor [ERGM]
 │   ├── ergm_dyad_year_eu_disagg.csv    # ERGM base: EU disputes disaggregated to member states [ERGM]
-│   └── Output/
+│   └── output/
 │       ├── industry_extraction.csv     # RAG: product descriptions, explicit HS codes (626 rows)
 │       ├── case_hs_sections.csv        # RAG: HS section classification per case (626 rows)
 │       ├── case_section_expanded.csv   # RAG: one row per case-section pair (3,003 rows)
@@ -48,7 +48,7 @@ WTO/
 │   ├── task_b_severity.py              # Severity scoring (3 dimensions)
 │   ├── validation.py                   # Ground truth tests + quality metrics
 │   └── run_all.py                      # Pipeline orchestrator
-├── scripts/
+├── src/
 │   ├── ingest.py                       # Authoring entity labeling + chunking + store building
 │   ├── scrape_wto_cases.py             # Selenium scraper for WTO case metadata (644 cases)
 │   ├── process_sample.py               # Process sample cases
@@ -57,7 +57,7 @@ WTO/
 │   ├── build_baci_trade.py             # BACI trade aggregation (dual EU representation)
 │   ├── build_dyadic_datasets.py        # Merge ATOP + DESTA + WTO filter
 │   └── build_ergm_data.py              # ERGM data construction (cases + dyadic + panel datasets)
-├── Output/
+├── output/
 │   ├── sample/                         # Sample outputs (CSV, JSONL, manifests)
 │   └── full/                           # Full run outputs
 ├── Data.md                             # Full data codebook
@@ -104,13 +104,13 @@ WTO/
 
 ```bash
 # Process sample (cases 135, 624, 625, 626)
-python scripts/process_sample.py
+python src/process_sample.py
 
 # Process all 626 cases (dry run)
-python scripts/process_all.py
+python src/process_all.py
 
 # Execute renames
-python scripts/process_all.py --rename
+python src/process_all.py --rename
 ```
 
 ## RAG System
@@ -133,7 +133,7 @@ Scores political framing intensity on 4 dimensions (`rhetorical_aggressiveness`,
 Retrieval pipeline (retrieval.py):
   Query → Multi-query expansion → Hybrid search (ChromaDB + BM25) → RRF fusion → Cohere rerank → Parent chunk lookup
 
-Pre-built stores (Data/stores/, read-only):
+Pre-built stores (data/stores/, read-only):
   chroma_db/      — Child chunk vectors (text-embedding-3-small)
   parent_store/   — Parent chunk texts (65k entries, LocalFileStore)
   bm25_index.pkl  — BM25 index (1.3 GB)
@@ -165,10 +165,10 @@ python -m rag.run_all all --fresh                    # Ignore checkpoints
 
 | File | Rows | Description |
 |------|------|-------------|
-| `Data/Output/industry_extraction.csv` | 626 | Products, explicit HS codes, systemic/services flags |
-| `Data/Output/case_hs_sections.csv` | 626 | HS sections per case (title ground truth + RAG + case_type) |
-| `Data/Output/case_section_expanded.csv` | 3,003 | One row per case-section pair (sections 1–21) |
-| `Data/Output/severity_scores_raw.csv` | 626 | 4 dimensions + composite severity score (raw, un-normalized) |
+| `data/output/industry_extraction.csv` | 626 | Products, explicit HS codes, systemic/services flags |
+| `data/output/case_hs_sections.csv` | 626 | HS sections per case (title ground truth + RAG + case_type) |
+| `data/output/case_section_expanded.csv` | 3,003 | One row per case-section pair (sections 1–21) |
+| `data/output/severity_scores_raw.csv` | 626 | 4 dimensions + composite severity score (raw, un-normalized) |
 
 ## ERGM Data Construction
 
@@ -178,10 +178,10 @@ Builds analysis-ready datasets for Exponential Random Graph Model (ERGM) and dya
 
 | File | Unit | Rows | Description |
 |------|------|------|-------------|
-| `Data/wto_cases_enriched.csv` | Case | 644 | `wto_cases_v2` + severity + HS sections + `consultation_year` |
-| `Data/wto_dyadic_enriched.csv` | Case-dyad | 8,373 | `wto_dyadic_v2` + severity by role + disputed sector trade (t, t-1, t-2, t-3) |
-| `Data/ergm_dyad_year_eun.csv` | Directed dyad-year | ~545k | Full universe from `bilateral_trade_wto`; EU as unitary actor (EUN) |
-| `Data/ergm_dyad_year_eu_disagg.csv` | Directed dyad-year | ~545k | EU disputes disaggregated to individual EU member state rows |
+| `data/wto_cases_enriched.csv` | Case | 644 | `wto_cases_v2` + severity + HS sections + `consultation_year` |
+| `data/wto_dyadic_enriched.csv` | Case-dyad | 8,373 | `wto_dyadic_v2` + severity by role + disputed sector trade (t, t-1, t-2, t-3) |
+| `data/ergm_dyad_year_eun.csv` | Directed dyad-year | ~545k | Full universe from `bilateral_trade_wto`; EU as unitary actor (EUN) |
+| `data/ergm_dyad_year_eu_disagg.csv` | Directed dyad-year | ~545k | EU disputes disaggregated to individual EU member state rows |
 
 ### Key Design Decisions
 
@@ -203,7 +203,7 @@ Builds analysis-ready datasets for Exponential Random Graph Model (ERGM) and dya
 jupyter notebook DataConstruction.ipynb
 
 # Production script
-python scripts/build_ergm_data.py
+python src/build_ergm_data.py
 ```
 
 ## Social Network Analysis
@@ -238,18 +238,18 @@ python scripts/build_ergm_data.py
 
 | File | Unit | Rows | Cols | Sources |
 |------|------|------|------|---------|
-| `Data/country_meta_1995_2024.csv` | Country-year | 5,880 | 77 | WTO, WDI, WGI, UN Voting, V-Dem, COW NMC, EU/ATOP |
-| `Data/wto_panel_1995_2024.csv` | Country-year | 5,880 | 18 | WTO subset of above |
-| `Data/wto_mem_list.csv` | WTO member | 166 | 5 | WTO official records |
+| `data/country_meta_1995_2024.csv` | Country-year | 5,880 | 77 | WTO, WDI, WGI, UN Voting, V-Dem, COW NMC, EU/ATOP |
+| `data/wto_panel_1995_2024.csv` | Country-year | 5,880 | 18 | WTO subset of above |
+| `data/wto_mem_list.csv` | WTO member | 166 | 5 | WTO official records |
 
 ### Dyadic Data
 
 | File | Unit | Rows | Description |
 |------|------|------|-------------|
-| `Data/wto_dyadic_v2.csv` | Case-dyad | 8,373 | WTO dispute country pairs with case metadata (36 cols) |
-| `Data/bilateral_trade_wto.csv` | Directed dyad-year | 545,333 | BACI trade + ATOP alliances + DESTA agreements, WTO-filtered |
-| `Data/bilateral_trade_section_wto.csv` | Directed dyad-year-section | 6,374,486 | Sector-level trade, WTO-filtered |
-| `Data/desta_panel_1995_2025.csv` | Undirected dyad-year | 235,011 | DESTA trade agreement panel |
+| `data/wto_dyadic_v2.csv` | Case-dyad | 8,373 | WTO dispute country pairs with case metadata (36 cols) |
+| `data/bilateral_trade_wto.csv` | Directed dyad-year | 545,333 | BACI trade + ATOP alliances + DESTA agreements, WTO-filtered |
+| `data/bilateral_trade_section_wto.csv` | Directed dyad-year-section | 6,374,486 | Sector-level trade, WTO-filtered |
+| `data/desta_panel_1995_2025.csv` | Undirected dyad-year | 235,011 | DESTA trade agreement panel |
 
 ### WTO Case Data
 
@@ -259,7 +259,7 @@ python scripts/build_ergm_data.py
 - RAG pipeline limited to DS1–DS626 (documents collected); cases DS627+ have metadata only
 - Coverage: 1995–2024
 
-> See [`Data/Data.md`](Data/Data.md) for the full variable codebook, source citations, and systematic missing data documentation.
+> See [`data/Data.md`](data/Data.md) for the full variable codebook, source citations, and systematic missing data documentation.
 
 ## Environment Setup
 

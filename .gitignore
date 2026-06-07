@@ -4,32 +4,29 @@ Processed_WTO_Data/
 Result/
 *.json
 *.csv
-Output/
+output/
 WTO.Rproj
 
 # Database
 chroma_db_1000/
 chroma_db_300/
 chroma_db/
-Data/
-Graph/
+data/
+graph/
 docstore.pkl
 .langchain.db
 
 # Notes
 notes.md
 *.ipynb
-/Archive/
+/archive/
 .Rhistory
-*.tex
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
 
-# C extensions
-*.so
 
 # Distribution / packaging
 .Python
@@ -76,29 +73,6 @@ coverage.xml
 .pytest_cache/
 cover/
 
-# Translations
-*.mo
-*.pot
-
-# Django stuff:
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-
-# Flask stuff:
-instance/
-.webassets-cache
-
-# Scrapy stuff:
-.scrapy
-
-# Sphinx documentation
-docs/_build/
-
-# PyBuilder
-.pybuilder/
-target/
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -173,7 +147,7 @@ venv.bak/
 __pycache__/
 .DS_Store
 CLAUDE.md
-doc/
+doc/archive/
 .ocr_cache/
 
 # Spyder project settings
@@ -239,9 +213,5 @@ hf_deploy/
 # Marimo
 marimo/_static/
 marimo/_lsp/
-<<<<<<< HEAD
 __marimo__/
-=======
-__marimo__/
->>>>>>> a979b69831f68e4c8ac73f7f892c0da070630d1d
 .Rproj.user

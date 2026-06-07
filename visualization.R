@@ -43,7 +43,7 @@ CLR_TEAL   <- "#148F77"
 # 1. DATA LOADING
 # =============================================================================
 
-df <- read.csv("./Data/wto_cases_v2.csv", stringsAsFactors = FALSE) %>%
+df <- read.csv("./data/wto_cases_v2.csv", stringsAsFactors = FALSE) %>%
   mutate(
     # Harmonise country names
     across(c(complainant, respondent, third_parties),
@@ -113,7 +113,7 @@ us_combined <- (us_p1 | us_p2) / (us_p3 | us_p4) +
   ) +
   plot_layout(widths = c(1, 1), heights = c(1, 1))
 
-ggsave("./Graph/us_wto_activity.png", us_combined,
+ggsave("./graph/us_wto_activity.png", us_combined,
        width = 12, height = 9, dpi = 300, bg = "white")
 print(us_combined)
 
@@ -139,7 +139,7 @@ doc_label_map <- c(
   "Understanding"                         = "Understanding"
 )
 
-doc_df <- fromJSON("./Data/WTO/rename_manifest_full.json")
+doc_df <- fromJSON("./data/WTO/rename_manifest_full.json")
 
 doc_plot_data <- doc_df %>%
   count(type, name = "n") %>%
@@ -168,7 +168,7 @@ doc_plot <- ggplot(doc_plot_data, aes(x = n, y = label)) +
     axis.text.y        = element_text(size = 12)
   )
 
-ggsave("./Graph/document_distribution.png", doc_plot,
+ggsave("./graph/document_distribution.png", doc_plot,
        width = 10, height = 7, dpi = 300, bg = "white")
 print(doc_plot)
 
@@ -210,7 +210,7 @@ stage_plot <- ggplot(stage_data, aes(x = pct, y = stage)) +
     axis.text.y        = element_text(size = 13)
   )
 
-ggsave("./Graph/dispute_stage_distribution.png", stage_plot,
+ggsave("./graph/dispute_stage_distribution.png", stage_plot,
        width = 8, height = 5, dpi = 300, bg = "white")
 print(stage_plot)
 
@@ -238,7 +238,7 @@ trend_plot <- ggplot(annual_data, aes(x = consult_year, y = n_cases)) +
   theme_wto(base_size = 14) +
   theme(panel.grid.major.x = element_line(color = "grey93", linewidth = 0.3))
 
-ggsave("./Graph/annual_dispute_trends.png", trend_plot,
+ggsave("./graph/annual_dispute_trends.png", trend_plot,
        width = 10, height = 6, dpi = 300, bg = "white")
 print(trend_plot)
 
@@ -286,7 +286,7 @@ litig_combined <- (litig_c | litig_r) +
     )
   )
 
-ggsave("./Graph/top_litigants.png", litig_combined,
+ggsave("./graph/top_litigants.png", litig_combined,
        width = 13, height = 7, dpi = 300, bg = "white")
 print(litig_combined)
 
@@ -295,11 +295,11 @@ print(litig_combined)
 # =============================================================================
 
 dyadic_cr  <- tryCatch(
-  read.csv("Data/wto_dyadic_enriched.csv", stringsAsFactors = FALSE),
+  read.csv("data/wto_dyadic_enriched.csv", stringsAsFactors = FALSE),
   error = function(e) NULL
 )
 trade_ally <- tryCatch(
-  read.csv("Data/bilateral_trade_wto.csv", stringsAsFactors = FALSE) %>%
+  read.csv("data/bilateral_trade_wto.csv", stringsAsFactors = FALSE) %>%
     select(exporter, importer, year, atopally),
   error = function(e) NULL
 )
@@ -348,7 +348,7 @@ if (!is.null(dyadic_cr) && !is.null(trade_ally)) {
     theme_wto(base_size = 14) +
     theme(panel.grid.major.x = element_blank())
 
-  ggsave("./Graph/alliance_economic_stakes.png", stakes_plot,
+  ggsave("./graph/alliance_economic_stakes.png", stakes_plot,
          width = 7, height = 6, dpi = 300, bg = "white")
   print(stakes_plot)
 
@@ -382,7 +382,7 @@ if (!is.null(dyadic_cr) && !is.null(trade_ally)) {
     theme_wto(base_size = 14) +
     theme(panel.grid.major.x = element_blank())
 
-  ggsave("./Graph/alliance_escalation_rate.png", esc_plot,
+  ggsave("./graph/alliance_escalation_rate.png", esc_plot,
          width = 6, height = 6, dpi = 300, bg = "white")
   print(esc_plot)
 
@@ -394,7 +394,7 @@ if (!is.null(dyadic_cr) && !is.null(trade_ally)) {
 # 8. SEVERITY SCORE DISTRIBUTION
 # =============================================================================
 
-sev_path <- "Data/Output/severity_scores_raw.csv"
+sev_path <- "data/output/severity_scores_raw.csv"
 
 if (file.exists(sev_path)) {
 
@@ -402,8 +402,8 @@ if (file.exists(sev_path)) {
 
   # Join case_type if missing
   if (!"case_type" %in% names(sev_df) &&
-      file.exists("Data/wto_dyadic_enriched.csv")) {
-    ct <- read.csv("Data/wto_dyadic_enriched.csv", stringsAsFactors = FALSE) %>%
+      file.exists("data/wto_dyadic_enriched.csv")) {
+    ct <- read.csv("data/wto_dyadic_enriched.csv", stringsAsFactors = FALSE) %>%
       filter(relationship == "complainant-respondent") %>%
       select(case_id, case_type) %>% distinct()
     sev_df <- left_join(sev_df, ct, by = "case_id")
@@ -463,22 +463,22 @@ if (file.exists(sev_path)) {
     ) +
     theme_wto(base_size = 14)
 
-  ggsave("./Graph/severity_dimensions.png",  sev_plot,
+  ggsave("./graph/severity_dimensions.png",  sev_plot,
          width = 13, height = 5, dpi = 300, bg = "white")
-  ggsave("./Graph/severity_composite.png",   comp_plot,
+  ggsave("./graph/severity_composite.png",   comp_plot,
          width = 7,  height = 5, dpi = 300, bg = "white")
   print(sev_plot)
   print(comp_plot)
 
 } else {
-  message("Skipping severity plots: 'Data/Output/severity_scores_raw.csv' not found.")
+  message("Skipping severity plots: 'data/output/severity_scores_raw.csv' not found.")
 }
 
 # =============================================================================
 # 9. HS SECTION DISTRIBUTION
 # =============================================================================
 
-hs_path <- "Data/Output/case_section_expanded.csv"
+hs_path <- "data/output/case_section_expanded.csv"
 
 if (file.exists(hs_path)) {
 
@@ -520,12 +520,12 @@ if (file.exists(hs_path)) {
       axis.text.y        = element_text(size = 11.5)
     )
 
-  ggsave("./Graph/hs_section_distribution.png", hs_plot,
+  ggsave("./graph/hs_section_distribution.png", hs_plot,
          width = 10, height = 8, dpi = 300, bg = "white")
   print(hs_plot)
 
 } else {
-  message("Skipping HS section plot: 'Data/Output/case_section_expanded.csv' not found.")
+  message("Skipping HS section plot: 'data/output/case_section_expanded.csv' not found.")
 }
 
-cat("\n=== All plots saved to ./Graph/ ===\n")
+cat("\n=== All plots saved to ./graph/ ===\n")

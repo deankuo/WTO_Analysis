@@ -43,7 +43,7 @@
 #   are dropped; carry-forward fills 1-year data lags first.
 #
 # Data notes:
-#   - EUN node attrs in country_meta (via scripts/impute_eun_meta.py)
+#   - EUN node attrs in country_meta (via src/impute_eun_meta.py)
 #   - Section covariates (trade_hhi, max_export_conc, max_reverse_dep)
 #     in ergm_dyad_year_eun.csv (from build_ergm_data.py)
 #   - atopally_t1 etc. NOT in dataset
@@ -80,12 +80,12 @@ ERGM_SIGN_AVAILABLE <- tryCatch({
 # 1. READ DATA
 # ===========================================================================
 
-wto_dyadic   <- read.csv("Data/wto_dyadic_enriched.csv",    stringsAsFactors = FALSE)
-ergm_panel   <- read.csv("Data/ergm_dyad_year_eun.csv",     stringsAsFactors = FALSE)
-country_meta <- read.csv("Data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
+wto_dyadic   <- read.csv("data/wto_dyadic_enriched.csv",    stringsAsFactors = FALSE)
+ergm_panel   <- read.csv("data/ergm_dyad_year_eun.csv",     stringsAsFactors = FALSE)
+country_meta <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
 if (!"EUN" %in% country_meta$iso3c) {
-  stop("EUN not found in country_meta. Run: python scripts/impute_eun_meta.py --write")
+  stop("EUN not found in country_meta. Run: python src/impute_eun_meta.py --write")
 }
 
 cat("WTO dyadic rows:", nrow(wto_dyadic), "\n")
@@ -239,7 +239,7 @@ ggplot(plot_data, aes(x = year, y = Count, color = Relationship_Type, linetype =
     scale_x_continuous(breaks = seq(1995, 2025, by = 5))
 
 # Save
-ggsave("./Graph/WTO_Dispute_Trends.png", width = 8, height = 5)
+ggsave("./graph/WTO_Dispute_Trends.png", width = 8, height = 5)
 
 # ===========================================================================
 # 4. DEFINE NODE SETS
@@ -982,15 +982,15 @@ if (ERGM_SIGN_AVAILABLE) {
   # GOF (Model S3 — UN alignment, main specification)
   cat("\n=== Goodness-of-fit (Model S3) ===\n")
   gof_s3 <- GoF(sergm_s3)
-  pdf("Data/Output/sergm_gof.pdf", width = 10, height = 8)
+  pdf("data/output/sergm_gof.pdf", width = 10, height = 8)
   plot(gof_s3)
   dev.off()
-  cat("GOF plot saved to Data/Output/sergm_gof.pdf\n")
+  cat("GOF plot saved to data/output/sergm_gof.pdf\n")
 
   # Save model objects
   save(sergm_s0, sergm_s1, sergm_s2, sergm_s3, sergm_s4,
-       file = "Data/Output/sergm_models.RData")
-  cat("Model objects saved to Data/Output/sergm_models.RData\n")
+       file = "data/output/sergm_models.RData")
+  cat("Model objects saved to data/output/sergm_models.RData\n")
 
 } else {
   cat("\nSERGM estimation skipped: ergm.sign not loaded.\n")
@@ -1034,9 +1034,9 @@ save(
   all_nodes_ip_dem_s, n_nodes_ip_dem_s, nodes_missing_ip_dem_s,
   # Shared
   years,
-  file = "Data/Output/sergm_prepared_data.RData"
+  file = "data/output/sergm_prepared_data.RData"
 )
-cat("Signed network data saved to Data/Output/sergm_prepared_data.RData\n")
+cat("Signed network data saved to data/output/sergm_prepared_data.RData\n")
 
 # ===========================================================================
 # 9. OUTPUT TABLES
@@ -1301,14 +1301,14 @@ if (ERGM_SIGN_AVAILABLE &&
   # HTML output (all models)
   htmlreg(
     tr_list_s_full,
-    file               = "Data/Output/sergm_results.html",
+    file               = "data/output/sergm_results.html",
     custom.model.names = model_names_s_long,
     custom.coef.map    = coef_map_s,
     digits             = 3,
     caption            = "SERGM Results: WTO Signed Network Analysis, 1995--2024",
     caption.above      = TRUE
   )
-  cat("HTML results saved to Data/Output/sergm_results.html\n")
+  cat("HTML results saved to data/output/sergm_results.html\n")
 
   sergm_note <- paste0(
     "\\textit{Notes:} Pooled MPLE-SERGM via \\texttt{ergm.sign} (Fritz et al.\\ 2025). ",
@@ -1326,7 +1326,7 @@ if (ERGM_SIGN_AVAILABLE &&
   # LaTeX — main paper table (S0-S3)
   texreg(
     tr_list_s_paper,
-    file               = "Data/Output/sergm_results.tex",
+    file               = "data/output/sergm_results.tex",
     custom.model.names = model_names_s_long,
     custom.coef.map    = coef_map_s,
     digits             = 3,
@@ -1341,13 +1341,13 @@ if (ERGM_SIGN_AVAILABLE &&
     longtable          = FALSE,
     custom.note        = "$^{*}p<0.05$; $^{**}p<0.01$; $^{***}p<0.001$"
   )
-  post_process_tex("Data/Output/sergm_results.tex")
-  cat("LaTeX (paper) saved to Data/Output/sergm_results.tex\n")
+  post_process_tex("data/output/sergm_results.tex")
+  cat("LaTeX (paper) saved to data/output/sergm_results.tex\n")
 
   # LaTeX — slides table (S1, S2, S3, S4)
   texreg(
     tr_list_s_slides,
-    file               = "Data/Output/sergm_results_slides.tex",
+    file               = "data/output/sergm_results_slides.tex",
     custom.model.names = model_names_s_slides,
     custom.coef.map    = coef_map_s,
     digits             = 3,
@@ -1362,8 +1362,8 @@ if (ERGM_SIGN_AVAILABLE &&
     longtable          = FALSE,
     custom.note        = "$^{*}p<0.05$; $^{**}p<0.01$; $^{***}p<0.001$"
   )
-  post_process_tex("Data/Output/sergm_results_slides.tex")
-  cat("LaTeX (slides) saved to Data/Output/sergm_results_slides.tex\n")
+  post_process_tex("data/output/sergm_results_slides.tex")
+  cat("LaTeX (slides) saved to data/output/sergm_results_slides.tex\n")
 
 } else {
   cat("\nSERGM output tables skipped: models not estimated (ergm.sign unavailable or estimation failed).\n")

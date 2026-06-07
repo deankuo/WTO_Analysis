@@ -18,7 +18,7 @@ import re
 import numpy as np
 import pandas as pd
 
-BASE  = "Data"
+BASE  = "data"
 YEARS = list(range(1995, 2025))   # 1995–2024 inclusive
 
 

@@ -208,7 +208,7 @@ def analyze_documents(jsonl_path: str, export_csv: bool = True) -> Tuple[pd.Data
 
     Example:
         >>> from utils.document_stats import analyze_documents
-        >>> df, stats = analyze_documents('Output/full/wto_documents_full.jsonl')
+        >>> df, stats = analyze_documents('output/full/wto_documents_full.jsonl')
         >>> print(f"Total original documents: {stats['total_original_documents']}")
     """
     df = load_processed_data(jsonl_path)
@@ -229,7 +229,7 @@ if __name__ == "__main__":
 
     if len(sys.argv) < 2:
         print("Usage: python -m utils.document_stats <jsonl_file>")
-        print("Example: python -m utils.document_stats Output/full/wto_documents_full.jsonl")
+        print("Example: python -m utils.document_stats output/full/wto_documents_full.jsonl")
         sys.exit(1)
 
     jsonl_path = sys.argv[1]

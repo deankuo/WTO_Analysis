@@ -11,16 +11,16 @@ Builds annual dispute networks from wto_cases_v2.csv and computes:
   - Top countries by role (complainant / respondent / third party)
 
 Outputs:
-  Data/wto_network_analysis_1995-2025.json  — per-year detailed metrics
-  Data/wto_network_stats_1995-2025.csv      — flat CSV summary
-  Output/sna/disputes_per_year.png
-  Output/sna/network_metrics.png
-  Output/sna/relationship_types.png
+  data/wto_network_analysis_1995-2025.json  — per-year detailed metrics
+  data/wto_network_stats_1995-2025.csv      — flat CSV summary
+  output/sna/disputes_per_year.png
+  output/sna/network_metrics.png
+  output/sna/relationship_types.png
 
 Usage:
-  python scripts/run_network_analysis.py
-  python scripts/run_network_analysis.py --years 2000 2010 2020
-  python scripts/run_network_analysis.py --no-plots
+  python src/run_network_analysis.py
+  python src/run_network_analysis.py --years 2000 2010 2020
+  python src/run_network_analysis.py --no-plots
 """
 
 import os
@@ -46,8 +46,8 @@ class _NumpyEncoder(json.JSONEncoder):
         return super().default(obj)
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(BASE, "Data")
-OUT  = os.path.join(BASE, "Output", "sna")
+DATA = os.path.join(BASE, "data")
+OUT  = os.path.join(BASE, "output", "sna")
 
 
 # ── data loading ────────────────────────────────────────────────────────────

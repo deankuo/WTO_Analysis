@@ -20,7 +20,7 @@ Outputs:
 Inputs:
   - Data/bilateral_trade_aggregate.csv    (from build_baci_trade.py)
   - Data/bilateral_trade_by_section.csv   (from build_baci_trade.py)
-  - Data/ATOP_5.1/atop5_1ddyr.csv
+  - data/ATOP_5.1/atop5_1ddyr.csv
   - Data/desta_panel_1995_2025.csv
   - Data/wto_mem_list.csv
 """
@@ -31,7 +31,7 @@ import pandas as pd
 import country_converter as coco
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(BASE_DIR, "Data")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 ATOP_COLS = ["atopally", "defense", "offense", "neutral", "nonagg", "consul"]
 DESTA_COLS = [
