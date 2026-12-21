@@ -3,6 +3,7 @@
 Usage:
   python src/process_all.py              # Dry run (no renames)
   python src/process_all.py --rename     # Actually rename files
+  python src/process_all.py --cases 135 624 --output-dir output/sample   # Subset (validation run)
 """
 
 import sys
@@ -16,17 +17,33 @@ from utils.processor import WTODocumentProcessor
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CASES_DIR = PROJECT_ROOT / "WTO_DSB_Cases"
-METADATA_CSV = PROJECT_ROOT / "data" / "wto_cases.csv"
+# Legacy-format case metadata (columns `Complainant` / `Respondent` / `agreements_cited`),
+# which is what WTODocumentProcessor._load_case_metadata expects.
+METADATA_CSV = PROJECT_ROOT / "data" / "WTO" / "wto_cases.csv"
 OUTPUT_DIR = PROJECT_ROOT / "data" / "WTO"
 
 
 def main():
     parser = argparse.ArgumentParser(description="Process all WTO DSB case documents")
     parser.add_argument('--rename', action='store_true', help='Execute renames (default: dry run)')
+    parser.add_argument('--cases', nargs='+', metavar='N',
+                        help='Only process these case folders (e.g. --cases 135 624); default: all')
+    parser.add_argument('--output-dir', type=Path, default=None,
+                        help='Where to write outputs (default: data/WTO; required with --cases '
+                             'so a subset run cannot overwrite the full outputs)')
     args = parser.parse_args()
 
+    if args.cases and args.output_dir is None:
+        parser.error("--cases needs --output-dir (e.g. output/sample) so the full outputs "
+                     "in data/WTO are not overwritten by a subset")
+    if not METADATA_CSV.exists():
+        parser.error(f"case metadata not found: {METADATA_CSV}")
+    global OUTPUT_DIR
+    if args.output_dir is not None:
+        OUTPUT_DIR = args.output_dir
+
     processor = WTODocumentProcessor(CASES_DIR, METADATA_CSV, OUTPUT_DIR)
-    docs = processor.process_cases()
+    docs = processor.process_cases(args.cases)
 
     processor.save_csv(docs, 'wto_documents_full.csv')
     processor.save_jsonl(docs, 'wto_documents_full.jsonl')

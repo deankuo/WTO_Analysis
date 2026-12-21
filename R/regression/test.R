@@ -219,15 +219,19 @@ m3 <- feglm(dispute ~ sim_exports_l1 * both_wto + ..ctrl | year,
 
 dat_mem <- filter(dat, both_wto == 1)
 
+m4_sub <- feols(dispute ~ sim_exports_l1 + ..ctrl + ..ctrl_mem | year + ccode1 + ccode2,
+                data = dat_mem[obs(m5), ], cluster = ~dyad_id)
+
 m4 <- feols(dispute ~ sim_exports_l1 + ..ctrl + ..ctrl_mem | year + ccode1 + ccode2,
             data = dat_mem, cluster = ~dyad_id)
 
+# dat_mem$dispute <- ifelse(dat_mem$dispute == 0, dat_mem$dispute + 0.0000001, 1)
 m5 <- feglm(dispute ~ sim_exports_l1 + ..ctrl + ..ctrl_mem | year + ccode1 + ccode2,
             data = dat_mem, family = binomial("logit"), cluster = ~dyad_id)
 
 modelsummary(
   list("LPM: year FE" = m1, "LPM: year + country FE" = m2, "Logit: year FE" = m3,
-       "LPM: members only" = m4, "Logit: members only" = m5),
+       "LPM: members only" = m4_sub, "Logit: members only" = m5, "LPM: original" = m4),
   coef_rename = c(sim_exports_l1 = "Export similarity (t-1)",
                   both_wto = "Both WTO members",
                   "sim_exports_l1:both_wto" = "Similarity x Both WTO", ctrl_labels),

@@ -113,7 +113,7 @@ us_combined <- (us_p1 | us_p2) / (us_p3 | us_p4) +
   ) +
   plot_layout(widths = c(1, 1), heights = c(1, 1))
 
-ggsave("./graph/us_wto_activity.png", us_combined,
+ggsave("output/graph/us_wto_activity.png", us_combined,
        width = 12, height = 9, dpi = 300, bg = "white")
 print(us_combined)
 
@@ -168,7 +168,7 @@ doc_plot <- ggplot(doc_plot_data, aes(x = n, y = label)) +
     axis.text.y        = element_text(size = 12)
   )
 
-ggsave("./graph/document_distribution.png", doc_plot,
+ggsave("output/graph/document_distribution.png", doc_plot,
        width = 10, height = 7, dpi = 300, bg = "white")
 print(doc_plot)
 
@@ -210,7 +210,7 @@ stage_plot <- ggplot(stage_data, aes(x = pct, y = stage)) +
     axis.text.y        = element_text(size = 13)
   )
 
-ggsave("./graph/dispute_stage_distribution.png", stage_plot,
+ggsave("output/graph/dispute_stage_distribution.png", stage_plot,
        width = 8, height = 5, dpi = 300, bg = "white")
 print(stage_plot)
 
@@ -238,7 +238,7 @@ trend_plot <- ggplot(annual_data, aes(x = consult_year, y = n_cases)) +
   theme_wto(base_size = 14) +
   theme(panel.grid.major.x = element_line(color = "grey93", linewidth = 0.3))
 
-ggsave("./graph/annual_dispute_trends.png", trend_plot,
+ggsave("output/graph/annual_dispute_trends.png", trend_plot,
        width = 10, height = 6, dpi = 300, bg = "white")
 print(trend_plot)
 
@@ -286,7 +286,7 @@ litig_combined <- (litig_c | litig_r) +
     )
   )
 
-ggsave("./graph/top_litigants.png", litig_combined,
+ggsave("output/graph/top_litigants.png", litig_combined,
        width = 13, height = 7, dpi = 300, bg = "white")
 print(litig_combined)
 
@@ -348,7 +348,7 @@ if (!is.null(dyadic_cr) && !is.null(trade_ally)) {
     theme_wto(base_size = 14) +
     theme(panel.grid.major.x = element_blank())
 
-  ggsave("./graph/alliance_economic_stakes.png", stakes_plot,
+  ggsave("output/graph/alliance_economic_stakes.png", stakes_plot,
          width = 7, height = 6, dpi = 300, bg = "white")
   print(stakes_plot)
 
@@ -382,7 +382,7 @@ if (!is.null(dyadic_cr) && !is.null(trade_ally)) {
     theme_wto(base_size = 14) +
     theme(panel.grid.major.x = element_blank())
 
-  ggsave("./graph/alliance_escalation_rate.png", esc_plot,
+  ggsave("output/graph/alliance_escalation_rate.png", esc_plot,
          width = 6, height = 6, dpi = 300, bg = "white")
   print(esc_plot)
 
@@ -463,9 +463,9 @@ if (file.exists(sev_path)) {
     ) +
     theme_wto(base_size = 14)
 
-  ggsave("./graph/severity_dimensions.png",  sev_plot,
+  ggsave("output/graph/severity_dimensions.png",  sev_plot,
          width = 13, height = 5, dpi = 300, bg = "white")
-  ggsave("./graph/severity_composite.png",   comp_plot,
+  ggsave("output/graph/severity_composite.png",   comp_plot,
          width = 7,  height = 5, dpi = 300, bg = "white")
   print(sev_plot)
   print(comp_plot)
@@ -520,7 +520,7 @@ if (file.exists(hs_path)) {
       axis.text.y        = element_text(size = 11.5)
     )
 
-  ggsave("./graph/hs_section_distribution.png", hs_plot,
+  ggsave("output/graph/hs_section_distribution.png", hs_plot,
          width = 10, height = 8, dpi = 300, bg = "white")
   print(hs_plot)
 
@@ -528,4 +528,4 @@ if (file.exists(hs_path)) {
   message("Skipping HS section plot: 'data/output/case_section_expanded.csv' not found.")
 }
 
-cat("\n=== All plots saved to ./graph/ ===\n")
+cat("\n=== All plots saved to output/graph/ ===\n")

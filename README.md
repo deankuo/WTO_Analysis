@@ -37,8 +37,7 @@ WTO/
 │   ├── filename_parser.py              # WTO filename pattern parsing (20+ patterns)
 │   ├── text_cleaner.py                 # Content extraction & header cleaning
 │   ├── processor.py                    # Main orchestrator, naming, output
-│   ├── basic_matrix.py                 # SNA network metrics
-│   └── visualization.py               # Network visualization
+│   └── document_stats.py               # Summary statistics over the processed JSONL
 ├── rag/
 │   ├── config.py                       # All configuration (paths, models, tuning)
 │   ├── schemas.py                      # Pydantic models for structured LLM output
@@ -51,15 +50,24 @@ WTO/
 ├── src/
 │   ├── ingest.py                       # Authoring entity labeling + chunking + store building
 │   ├── scrape_wto_cases.py             # Selenium scraper for WTO case metadata (644 cases)
-│   ├── process_sample.py               # Process sample cases
-│   ├── process_all.py                  # Process all 626 cases
-│   ├── build_index.py                  # Build vector index (legacy, superseded by ingest.py)
+│   ├── process_all.py                  # Process all 626 cases (or a subset with --cases)
+│   ├── export_parentstore_sqlite.py    # Export parent store to SQLite (HF deployment)
+│   ├── run_network_analysis.py         # Annual dispute-network metrics + plots (output/sna/)
+│   ├── build_panel_dataset.py          # Country-year WTO participation panel
+│   ├── build_dyadic_v2.py              # wto_cases_v2.csv -> wto_dyadic_v2.csv
+│   ├── impute_eun_meta.py              # EUN node attributes in country_meta
 │   ├── build_baci_trade.py             # BACI trade aggregation (dual EU representation)
 │   ├── build_dyadic_datasets.py        # Merge ATOP + DESTA + WTO filter
 │   └── build_ergm_data.py              # ERGM data construction (cases + dyadic + panel datasets)
+├── R/                                  # Run from the repo root (open WTO.Rproj); paths are root-relative
+│   ├── data_processing/                # data.Rmd, build_section_similarity.R, missing_data_log.R, visualization.R
+│   ├── ergm/                           # sergm_analysis.R, tergm_analysis.R, ERGM.qmd
+│   └── regression/                     # regression.R, test.R
 ├── output/
-│   ├── sample/                         # Sample outputs (CSV, JSONL, manifests)
-│   └── full/                           # Full run outputs
+│   ├── graph/                          # Figures (R/data_processing/visualization.R, sergm_analysis.R)
+│   ├── table/                          # LaTeX table templates
+│   └── sna/                            # Network-analysis plots (src/run_network_analysis.py)
+├── pyproject.toml / uv.lock            # Python dependencies (uv)
 ├── Data.md                             # Full data codebook
 ├── CLAUDE.md                           # Development guidance
 └── README.md                           # This file
@@ -103,14 +111,14 @@ WTO/
 ### Quick Start
 
 ```bash
-# Process sample (cases 135, 624, 625, 626)
-python src/process_sample.py
+# Process a sample (subset runs must write somewhere other than data/WTO)
+uv run python src/process_all.py --cases 135 624 625 626 --output-dir output/sample
 
 # Process all 626 cases (dry run)
-python src/process_all.py
+uv run python src/process_all.py
 
 # Execute renames
-python src/process_all.py --rename
+uv run python src/process_all.py --rename
 ```
 
 ## RAG System
@@ -265,14 +273,17 @@ python src/build_ergm_data.py
 
 ### Python Dependencies
 
-```bash
-# Core
-pip install langchain langchain-openai langchain-community langchain-chroma langchain-classic chromadb
-pip install networkx pandas matplotlib selenium pypdf pytesseract pdf2image country_converter
+Dependencies are managed with [uv](https://docs.astral.sh/uv/) (`pyproject.toml` + `uv.lock`).
 
-# RAG pipeline
-pip install cohere rank-bm25 tiktoken tqdm pydantic
+```bash
+uv sync                                   # create .venv and install everything (incl. Jupyter)
+uv run python -m rag.run_all validate     # run any script inside the environment
+uv run jupyter lab                        # notebooks
 ```
+
+`chromadb`, `langchain-*` and `rank-bm25` are pinned to the versions that built `data/stores/`;
+bump them only together with a re-ingest. On Apple Silicon use a native (arm64) Python —
+`uv venv --python cpython-3.12-macos-aarch64-none` — because recent `onnxruntime` has no Intel-mac wheels.
 
 ### System Dependencies (for OCR)
 

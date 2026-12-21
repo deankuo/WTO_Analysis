@@ -239,7 +239,7 @@ ggplot(plot_data, aes(x = year, y = Count, color = Relationship_Type, linetype =
     scale_x_continuous(breaks = seq(1995, 2025, by = 5))
 
 # Save
-ggsave("./graph/WTO_Dispute_Trends.png", width = 8, height = 5)
+ggsave("output/graph/WTO_Dispute_Trends.png", width = 8, height = 5)
 
 # ===========================================================================
 # 4. DEFINE NODE SETS

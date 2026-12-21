@@ -4,7 +4,8 @@ Processed_WTO_Data/
 Result/
 *.json
 *.csv
-output/
+output/*
+!output/table/
 WTO.Rproj
 
 # Database
@@ -12,7 +13,6 @@ chroma_db_1000/
 chroma_db_300/
 chroma_db/
 data/
-graph/
 docstore.pkl
 .langchain.db
 
@@ -21,6 +21,7 @@ notes.md
 *.ipynb
 /archive/
 .Rhistory
+doc/Data_Analysis_Memo_2.pdf
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
