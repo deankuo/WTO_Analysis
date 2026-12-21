@@ -1,34 +1,32 @@
 """
 Dyadic Dataset Aggregation Pipeline
 
-Merges bilateral trade data with ATOP alliances, DESTA trade agreements,
-and WTO membership to produce analysis-ready directed dyad-year datasets.
+Merges bilateral trade data with trade dependence, ATOP alliances, DESTA trade
+agreements and WTO membership into analysis-ready directed dyad-year datasets.
 
-Fixes applied vs. notebook version:
-1. DESTA ISO numeric codes (e.g., USA=840) properly mapped via country_converter
-   (notebook used BACI codes which differ for USA, FRA, IND, NOR, CHE, TWN)
-2. DESTA undirected panel correctly merged to directed trade data
-   (both exporter=iso3_1 and exporter=iso3_2 directions matched)
-3. ATOP forward-filled from 2018 to 2024
-4. WTO membership time-varying filter
-
-Outputs:
-  - Data/bilateral_trade_wto.csv          (WTO-filtered aggregate)
-  - Data/bilateral_trade_section_wto.csv  (WTO-filtered section-level)
-  - Data/desta_panel_1995_2025.csv        (rebuilt with correct ISO3 mapping)
+Steps (each a function; shown one by one in notebooks/02_dyadic_trade.ipynb):
+  1. add_trade_dependence  (exports_ij + imports_i_from_j) / GDP_i     key: exporter, year
+  2. merge_atop            ATOP 5.1 directed dyad-years; 2019-2024 carried forward from
+                           2018; unmatched dyads with COW codes = not allied (0)
+                                                                     key: exporter_ccode, importer_ccode, year
+  3. merge_desta           undirected DESTA panel matched in both directions;
+                           unmatched dyads = no agreement (label 0)  key: exporter, importer, year
+  4. filter_wto_members    keep dyad-years where both sides are WTO members that year
 
 Inputs:
-  - Data/bilateral_trade_aggregate.csv    (from build_baci_trade.py)
-  - Data/bilateral_trade_by_section.csv   (from build_baci_trade.py)
-  - data/ATOP_5.1/atop5_1ddyr.csv
-  - Data/desta_panel_1995_2025.csv
-  - Data/wto_mem_list.csv
+  data/bilateral_trade_aggregate.csv, data/bilateral_trade_by_section.csv  (build_baci_trade.py)
+  data/country_meta_1995_2024.csv   (build_country_panel.py)
+  data/desta_panel_1995_2025.csv    (build_desta_panel.py)
+  data/ATOP_5.1/atop5_1ddyr.csv, data/wto_mem_list.csv
+
+Outputs:
+  data/bilateral_trade_wto.csv          (WTO-filtered aggregate)
+  data/bilateral_trade_section_wto.csv  (WTO-filtered section-level)
 """
 
 import os
 import numpy as np
 import pandas as pd
-import country_converter as coco
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -40,62 +38,37 @@ DESTA_COLS = [
 ]
 
 
-# -- Step 1: Fix DESTA Panel ISO3 Mapping ------------------------------------
+# -- Step 1: Trade dependence ------------------------------------------------
 
-def rebuild_desta_panel() -> pd.DataFrame:
+def add_trade_dependence(trade: pd.DataFrame, meta: pd.DataFrame = None) -> pd.DataFrame:
     """
-    Rebuild DESTA panel with correct ISO3 codes.
+    trade_dependence_ij = (exports_ij + imports_i_from_j) / GDP_i.
 
-    The original notebook merged DESTA's ISO 3166-1 numeric codes (iso1/iso2)
-    with baci_to_iso3_mapping.csv using baci_code as key. BACI codes differ
-    from ISO numeric for several major countries (USA: 840 vs 842, FRA: 250
-    vs 251, IND: 356 vs 699, etc.), causing NaN for those countries.
-
-    Fix: use country_converter with src='ISOnumeric' to map correctly.
+    Computed here, from the finished country panel, instead of in build_baci_trade.py:
+    the panel's EUN GDP is itself imputed from member states *after* the BACI step, so
+    computing it there left EUN (and any country added to the panel later) empty.
+    BACI values are in thousand USD, GDP in million USD -> divide by gdp * 1000.
+    Must run before the WTO filter (imports are looked up from the reverse dyad).
     """
-    desta = pd.read_csv(os.path.join(DATA_DIR, "desta_panel_1995_2025.csv"))
-    panel = pd.read_csv(os.path.join(DATA_DIR, "country_meta_1995_2024.csv"))
-
-    # Build ISO numeric -> ISO3 mapping
-    cc = coco.CountryConverter()
-    all_codes = set(desta["baci_code1"].dropna().unique()) | set(
-        desta["baci_code2"].dropna().unique()
+    if meta is None:
+        meta = pd.read_csv(os.path.join(DATA_DIR, "country_meta_1995_2024.csv"),
+                           usecols=["iso3c", "year", "gdp"])
+    n = len(trade)
+    rev = trade[["year", "exporter", "importer", "total_trade_ij"]].rename(
+        columns={"exporter": "importer", "importer": "exporter",
+                 "total_trade_ij": "_imports_i_from_j"})
+    out = trade.merge(rev, on=["year", "exporter", "importer"], how="left")
+    out["_imports_i_from_j"] = out["_imports_i_from_j"].fillna(0)
+    out = out.merge(meta[["iso3c", "year", "gdp"]].rename(columns={"iso3c": "exporter", "gdp": "_gdp"}),
+                    on=["exporter", "year"], how="left")
+    assert len(out) == n
+    out["trade_dependence"] = np.where(
+        out["_gdp"].notna() & (out["_gdp"] > 0),
+        (out["total_trade_ij"] + out["_imports_i_from_j"]) / (out["_gdp"] * 1000),
+        np.nan,
     )
-
-    iso_num_to_iso3 = {}
-    for code in all_codes:
-        result = cc.convert(int(code), src="ISOnumeric", to="ISO3")
-        if result != "not found":
-            iso_num_to_iso3[code] = result
-
-    # Manual overrides for our panel conventions
-    iso_num_to_iso3[158] = "TAW"  # Taiwan (our panel uses TAW, not TWN)
-
-    # Rebuild iso3_1/iso3_2
-    desta["iso3_1"] = desta["baci_code1"].map(iso_num_to_iso3)
-    desta["iso3_2"] = desta["baci_code2"].map(iso_num_to_iso3)
-
-    # Rebuild ccode1/ccode2 from panel
-    iso3_to_ccode = (
-        panel[["iso3c", "ccode"]].drop_duplicates().set_index("iso3c")["ccode"].to_dict()
-    )
-    desta["ccode1"] = desta["iso3_1"].map(iso3_to_ccode)
-    desta["ccode2"] = desta["iso3_2"].map(iso3_to_ccode)
-
-    # Report
-    na1 = desta["iso3_1"].isna().sum()
-    na2 = desta["iso3_2"].isna().sum()
-    print(f"  DESTA panel: {len(desta):,} rows")
-    print(f"  ISO3 NaN after fix: iso3_1={na1}, iso3_2={na2}")
-    if na1 > 0:
-        print(f"    Still unmapped country1: {desta[desta['iso3_1'].isna()]['country1'].unique()}")
-
-    # Save fixed version
-    desta_path = os.path.join(DATA_DIR, "desta_panel_1995_2025.csv")
-    desta.to_csv(desta_path, index=False)
-    print(f"  Saved: {desta_path}")
-
-    return desta
+    print(f"  trade_dependence: {out['trade_dependence'].notna().sum():,} of {n:,} rows filled")
+    return out.drop(columns=["_imports_i_from_j", "_gdp"])
 
 
 # -- Step 2: Merge ATOP ------------------------------------------------------
@@ -220,16 +193,18 @@ def main():
     print("Dyadic Dataset Aggregation Pipeline")
     print("=" * 60)
 
-    # Step 1: Fix DESTA panel
-    print("\n[1/5] Rebuilding DESTA panel with correct ISO3 mapping...")
-    desta = rebuild_desta_panel()
+    # Step 1: DESTA panel (built by src/build_desta_panel.py)
+    print("\n[1/5] Loading DESTA panel...")
+    desta = pd.read_csv(os.path.join(DATA_DIR, "desta_panel_1995_2025.csv"))
+    print(f"  DESTA panel: {len(desta):,} rows")
 
-    # Step 2: Load base trade data
+    # Step 2: Load base trade data, recompute trade dependence from the current panel
     print("\n[2/5] Loading bilateral trade data...")
     trade_agg = pd.read_csv(os.path.join(DATA_DIR, "bilateral_trade_aggregate.csv"))
     trade_sec = pd.read_csv(os.path.join(DATA_DIR, "bilateral_trade_by_section.csv"))
     print(f"  Aggregate: {len(trade_agg):,} rows")
     print(f"  Section:   {len(trade_sec):,} rows")
+    trade_agg = add_trade_dependence(trade_agg)
 
     # Step 3: Merge ATOP into aggregate
     print("\n[3/5] Merging ATOP alliances...")

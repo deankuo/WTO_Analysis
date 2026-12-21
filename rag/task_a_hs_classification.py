@@ -21,7 +21,8 @@ Mutual exclusivity: each case is either PRODUCT or POLICY, never both.
 import json
 import logging
 import os
-import time
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pandas as pd
 from langchain_core.prompts import ChatPromptTemplate
@@ -33,10 +34,11 @@ from rag.config import (
     CLASSIFICATION_MODEL,
     CHECKPOINT_EVERY,
     HS_MAPPING_PATH,
-    LLM_BATCH_PAUSE,
+    LEGACY_MODEL,
     LLM_TIMEOUT,
     MAX_CASE_NUM,
     MAX_CONTEXT_CHARS,
+    MAX_WORKERS,
     OUTPUT_DIR,
 )
 from rag.schemas import HSClassification
@@ -213,7 +215,12 @@ def _classify_title_product(
 
 # ── Main classification ──────────────────────────────────────
 
-def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+def classify_all(
+    resume: bool = True,
+    case_ids: list[str] | None = None,
+    force: bool = False,
+    max_workers: int = MAX_WORKERS,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Read industry_extraction.csv and classify into HS sections.
 
     Two-step process per case:
@@ -227,6 +234,14 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
     Mutual exclusivity enforced:
       - Product cases: product_descriptions populated, policy empty
       - Policy cases: policy populated, product_descriptions cleared
+
+    Args:
+        resume: skip cases already in case_hs_sections.csv.
+        case_ids: restrict to these cases (others already in the output are kept).
+        force: with case_ids, re-classify those cases; their title-based ground truth
+            (`title_hs_sections`, `title_case_type`) is kept from the existing row so
+            that the comparison baseline does not change between runs.
+        max_workers: parallel threads (LLM calls are I/O bound).
 
     Returns:
         (case_hs_sections_df, case_section_expanded_df)
@@ -262,10 +277,19 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
     logger.info("Loaded %d products from %s (ground truth)", n_with_product, CASES_CSV_PATH)
 
     # Resume support
+    kept_title: dict = {}
     completed = set()
     results = []
     if resume and os.path.exists(output_path):
         existing = pd.read_csv(output_path, dtype={"case_id": str})
+        if force and case_ids:
+            forced = existing["case_id"].isin([str(c) for c in case_ids])
+            kept_title = {
+                r["case_id"]: (r["title_hs_sections"], r["title_case_type"])
+                for r in existing[forced].to_dict("records")
+                if isinstance(r.get("title_hs_sections"), str)
+            }
+            existing = existing[~forced]
         completed = set(existing["case_id"].tolist())
         results = existing.to_dict("records")
         logger.info("Resuming: %d cases already classified", len(completed))
@@ -275,8 +299,26 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
     structured_llm = llm.with_structured_output(HSClassification)
 
     pending = df[~df["case_id"].isin(completed)]
+    if case_ids:
+        pending = pending[pending["case_id"].isin([str(c) for c in case_ids])]
 
-    for idx, (_, row) in enumerate(tqdm(pending.iterrows(), total=len(pending), desc="HS classification")):
+    # Title classification depends only on the product string → classify each distinct
+    # string once (many cases share a product, e.g. joint complaints).
+    title_cache: dict = {}
+    title_lock = threading.Lock()
+
+    def _title(case_id: str, product: str):
+        if case_id in kept_title:
+            return (*kept_title[case_id], "kept from previous run")
+        with title_lock:
+            hit = title_cache.get(product)
+        if hit is None:
+            hit = _classify_title_product(product, structured_llm)
+            with title_lock:
+                title_cache.setdefault(product, hit)
+        return hit
+
+    def _classify_one(row) -> dict:
         case_id = str(row["case_id"])
         case_title = str(title_lookup.get(case_id, row.get("case_title", "")))
         product = str(product_lookup.get(case_id, ""))  # Ground truth from title
@@ -291,23 +333,22 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
         ]
 
         # ── Ground truth: classify from product column (title-derived) ──
-        title_hs, title_case_type, title_reasoning = _classify_title_product(
-            product, structured_llm
-        )
-        time.sleep(LLM_BATCH_PAUSE)
+        title_hs, title_case_type, _ = _title(case_id, product)
 
-        # ── RAG-based classification ──
+        base = {
+            "case_id": case_id,
+            "case_title": case_title,
+            "product": product if product != "nan" else "",
+            "title_hs_sections": title_hs,
+            "title_case_type": title_case_type,
+            "model": CLASSIFICATION_MODEL,
+        }
 
         # Path A: explicit HS codes → deterministic lookup (always product case)
         if explicit_codes:
             sections = _hs_code_to_sections(explicit_codes)
             if sections:
-                results.append({
-                    "case_id": case_id,
-                    "case_title": case_title,
-                    "product": product if product != "nan" else "",
-                    "title_hs_sections": title_hs,
-                    "title_case_type": title_case_type,
+                return {**base,
                     "hs_sections": "|".join(str(s) for s in sections),
                     "case_type": "product",
                     "product_descriptions": product_descriptions if product_descriptions != "nan" else "",
@@ -315,8 +356,7 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
                     "extraction_method": "explicit_hs",
                     "confidence": "high",
                     "reasoning": f"Mapped from explicit codes: {', '.join(explicit_codes)}",
-                })
-                continue
+                }
 
         # Path B: LLM classification with context from Stage 1
         if not context or context == "nan":
@@ -353,12 +393,7 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
                 out_product_desc = ""
                 out_policy = result.policy_description if result.policy_description else case_title
 
-            results.append({
-                "case_id": case_id,
-                "case_title": case_title,
-                "product": product if product != "nan" else "",
-                "title_hs_sections": title_hs,
-                "title_case_type": title_case_type,
+            return {**base,
                 "hs_sections": hs_str,
                 "case_type": case_type,
                 "product_descriptions": out_product_desc,
@@ -366,18 +401,12 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "extraction_method": "llm_classification",
                 "confidence": "high" if case_type == "product" and hs_str != ALL_SECTIONS_STR else "medium",
                 "reasoning": result.reasoning,
-            })
-            time.sleep(LLM_BATCH_PAUSE)
+            }
 
         except Exception as e:
             logger.error("LLM classification failed for DS%s: %s", case_id, e)
             # Fallback: use title classification
-            results.append({
-                "case_id": case_id,
-                "case_title": case_title,
-                "product": product if product != "nan" else "",
-                "title_hs_sections": title_hs,
-                "title_case_type": title_case_type,
+            return {**base,
                 "hs_sections": title_hs,
                 "case_type": title_case_type,
                 "product_descriptions": product_descriptions if product_descriptions != "nan" else "",
@@ -385,15 +414,30 @@ def classify_all(resume: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "extraction_method": "title_fallback",
                 "confidence": "low",
                 "reasoning": f"LLM failed ({e}), using title classification",
-            })
+            }
 
-        # Checkpoint
-        if (idx + 1) % CHECKPOINT_EVERY == 0:
-            pd.DataFrame(results).to_csv(output_path, index=False)
+    def _save_sections() -> pd.DataFrame:
+        out = pd.DataFrame(results)
+        out["case_id"] = out["case_id"].astype(str)
+        if "model" in out.columns:   # rows from before the model column existed
+            out["model"] = out["model"].fillna(LEGACY_MODEL)
+        out = out.sort_values("case_id", key=lambda c: c.astype(int)).reset_index(drop=True)
+        tmp = output_path + ".tmp"
+        out.to_csv(tmp, index=False)
+        os.replace(tmp, output_path)
+        return out
+
+    rows = [row for _, row in pending.iterrows()]
+    with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
+        futures = [pool.submit(_classify_one, row) for row in rows]
+        for n_done, future in enumerate(tqdm(as_completed(futures), total=len(futures),
+                                             desc="HS classification"), start=1):
+            results.append(future.result())
+            if n_done % CHECKPOINT_EVERY == 0:
+                _save_sections()
 
     # Save case-level output
-    sections_df = pd.DataFrame(results)
-    sections_df.to_csv(output_path, index=False)
+    sections_df = _save_sections()
     logger.info("Saved %d rows to %s", len(sections_df), output_path)
 
     # Build expanded table (one row per case-section pair)
@@ -467,6 +511,9 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Task A Stage 2: HS classification")
     parser.add_argument("--no-resume", action="store_true")
+    parser.add_argument("--cases", nargs="*", help="Specific case IDs to classify")
+    parser.add_argument("--force", action="store_true", help="With --cases: re-classify those cases")
+    parser.add_argument("--workers", type=int, default=MAX_WORKERS)
     args = parser.parse_args()
 
-    classify_all(resume=not args.no_resume)
+    classify_all(resume=not args.no_resume, case_ids=args.cases, force=args.force, max_workers=args.workers)

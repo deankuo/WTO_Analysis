@@ -274,7 +274,7 @@ The WTO-specific subset of `country_meta_1995_2024.csv`. Contains only identifie
 | Attribute | Value |
 |-----------|-------|
 | Unit of analysis | Case-level directed dyad |
-| Rows | 8,373 |
+| Rows | 8,154 |
 | Columns | 36 |
 | Unique cases | 644 |
 
@@ -824,7 +824,7 @@ Constructed by `src/build_ergm_data.py` and `DataConstruction.ipynb`. See README
 | Attribute | Value |
 |-----------|-------|
 | Unit | Case-directed dyad |
-| Rows | 8,373 |
+| Rows | 8,154 |
 | Primary key | `(case, iso3_1, iso3_2, relationship)` |
 
 `wto_dyadic_v2` joined with case attributes. Key added columns:

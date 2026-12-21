@@ -36,10 +36,15 @@ def harmonize_name(name):
 
 
 def parse_country_field(val):
-    """Split semicolon-separated country string into harmonized list."""
+    """Split semicolon-separated country string into a harmonized list without repeats.
+
+    `third_parties` concatenates the lists of several proceedings of a case (original
+    panel, Art. 21.5, ...), so the same country can appear more than once.
+    """
     if not isinstance(val, str) or not val.strip():
         return []
-    return [harmonize_name(x.strip()) for x in val.split(";") if x.strip()]
+    names = [harmonize_name(x.strip()) for x in val.split(";") if x.strip()]
+    return list(dict.fromkeys(names))
 
 
 # ── ISO3 / COW lookup ─────────────────────────────────────────────────────────
@@ -64,7 +69,8 @@ def get_country_info(name, wto_lkp, baci_lkp):
 
 
 # ── main build ────────────────────────────────────────────────────────────────
-def build():
+def build(write: bool = True) -> pd.DataFrame:
+    """Expand each case into C-R, TP-R and C-TP dyads (one row per case-pair-relationship)."""
     wto_cases = pd.read_csv(p("wto_cases_v2.csv"), encoding="utf-8", dtype={"case": str})
     wto_lkp, baci_lkp = build_lookup()
 
@@ -98,6 +104,13 @@ def build():
 
     df = pd.DataFrame(rows)
 
+    # A country can be complainant in the original proceeding and third party in a later
+    # one of the same case (e.g. Ecuador in DS27): drop the resulting self-pairs.
+    n_self = (df["country1"] == df["country2"]).sum()
+    df = df[df["country1"] != df["country2"]].reset_index(drop=True)
+    assert not df.duplicated(["case", "country1", "country2", "relationship"]).any()
+    print(f"Dropped {n_self} self-pairs")
+
     # Add ISO3 / COW codes
     res1 = df["country1"].apply(lambda x: get_country_info(x, wto_lkp, baci_lkp))
     df["iso3_1"] = [x[0] for x in res1]
@@ -113,8 +126,9 @@ def build():
     remaining  = [c for c in df.columns if c not in fixed_cols]
     df = df[fixed_cols + remaining]
 
-    df.to_csv(p("wto_dyadic_v2.csv"), index=False, encoding="utf-8")
-    print(f"Saved wto_dyadic_v2.csv: {len(df):,} rows from {len(wto_cases)} cases")
+    if write:
+        df.to_csv(p("wto_dyadic_v2.csv"), index=False, encoding="utf-8")
+    print(f"{'Saved' if write else 'Built'} wto_dyadic_v2.csv: {len(df):,} rows from {len(wto_cases)} cases")
 
     # Report unmatched
     unmatched = (set(df.loc[df["iso3_1"].isna(), "country1"].unique()) |
@@ -126,6 +140,7 @@ def build():
             print(f"  [{n:>3}] {c}")
     else:
         print("All countries matched.")
+    return df
 
 
 if __name__ == "__main__":

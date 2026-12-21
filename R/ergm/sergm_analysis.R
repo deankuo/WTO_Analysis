@@ -85,7 +85,7 @@ ergm_panel   <- read.csv("data/ergm_dyad_year_eun.csv",     stringsAsFactors = F
 country_meta <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
 if (!"EUN" %in% country_meta$iso3c) {
-  stop("EUN not found in country_meta. Run: python src/impute_eun_meta.py --write")
+  stop("EUN not found in country_meta. Run: python src/build_country_panel.py --write")
 }
 
 cat("WTO dyadic rows:", nrow(wto_dyadic), "\n")

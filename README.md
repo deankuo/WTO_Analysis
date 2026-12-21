@@ -17,9 +17,9 @@ WTO/
 │   ├── country_meta_1995_2024.csv      # Country-year panel (196 x 30 years, 77 cols)
 │   ├── wto_cases_v2.csv                # Case metadata (644 cases, 29 cols)
 │   ├── wto_cases_harmonized.csv        # Harmonized case data with standardized names
-│   ├── wto_dyadic_v2.csv               # WTO dispute dyads (8,373 rows, 36 cols)
+│   ├── wto_dyadic_v2.csv               # WTO dispute dyads (8,154 rows, 36 cols)
 │   ├── wto_cases_enriched.csv          # Case metadata + severity + HS sections (644 rows) [ERGM]
-│   ├── wto_dyadic_enriched.csv         # Case-dyad + severity by role + sector trade (8,373 rows) [ERGM]
+│   ├── wto_dyadic_enriched.csv         # Case-dyad + severity by role + sector trade (8,154 rows) [ERGM]
 │   ├── bilateral_trade_wto.csv         # Dyad-year trade + ATOP + DESTA (545k rows)
 │   ├── bilateral_trade_section_wto.csv # Dyad-year-section trade (6.4M rows)
 │   ├── desta_panel_1995_2025.csv       # DESTA trade agreement panel (235k rows)
@@ -53,12 +53,18 @@ WTO/
 │   ├── process_all.py                  # Process all 626 cases (or a subset with --cases)
 │   ├── export_parentstore_sqlite.py    # Export parent store to SQLite (HF deployment)
 │   ├── run_network_analysis.py         # Annual dispute-network metrics + plots (output/sna/)
-│   ├── build_panel_dataset.py          # Country-year WTO participation panel
+│   ├── build_all_data.py               # Rebuild all analysis datasets in dependency order
+│   ├── build_country_panel.py          # country_meta: WTO + ideal points + V-Dem + WDI/WGI + NMC + EUN
+│   ├── build_desta_panel.py            # DESTA trade-agreement dyad-year panel
 │   ├── build_dyadic_v2.py              # wto_cases_v2.csv -> wto_dyadic_v2.csv
-│   ├── impute_eun_meta.py              # EUN node attributes in country_meta
+│   ├── impute_eun_meta.py              # EUN aggregation rules (used by build_country_panel.py)
 │   ├── build_baci_trade.py             # BACI trade aggregation (dual EU representation)
 │   ├── build_dyadic_datasets.py        # Merge ATOP + DESTA + WTO filter
 │   └── build_ergm_data.py              # ERGM data construction (cases + dyadic + panel datasets)
+├── notebooks/                          # Step-by-step data construction with checks (call src/ functions)
+│   ├── 01_country_panel.ipynb          # sources -> country_meta_1995_2024.csv
+│   ├── 02_dyadic_trade.ipynb           # BACI + DESTA + ATOP + WTO filter -> bilateral_trade_wto.csv
+│   └── 03_cases_dyads_ergm.ipynb       # cases -> dyads -> ERGM datasets
 ├── R/                                  # Run from the repo root (open WTO.Rproj); paths are root-relative
 │   ├── data_processing/                # data.Rmd, build_section_similarity.R, missing_data_log.R, visualization.R
 │   ├── ergm/                           # sergm_analysis.R, tergm_analysis.R, ERGM.qmd
@@ -187,7 +193,7 @@ Builds analysis-ready datasets for Exponential Random Graph Model (ERGM) and dya
 | File | Unit | Rows | Description |
 |------|------|------|-------------|
 | `data/wto_cases_enriched.csv` | Case | 644 | `wto_cases_v2` + severity + HS sections + `consultation_year` |
-| `data/wto_dyadic_enriched.csv` | Case-dyad | 8,373 | `wto_dyadic_v2` + severity by role + disputed sector trade (t, t-1, t-2, t-3) |
+| `data/wto_dyadic_enriched.csv` | Case-dyad | 8,154 | `wto_dyadic_v2` + severity by role + disputed sector trade (t, t-1, t-2, t-3) |
 | `data/ergm_dyad_year_eun.csv` | Directed dyad-year | ~545k | Full universe from `bilateral_trade_wto`; EU as unitary actor (EUN) |
 | `data/ergm_dyad_year_eu_disagg.csv` | Directed dyad-year | ~545k | EU disputes disaggregated to individual EU member state rows |
 
@@ -208,7 +214,8 @@ Builds analysis-ready datasets for Exponential Random Graph Model (ERGM) and dya
 
 ```bash
 # Step-by-step (recommended — verify each stage)
-jupyter notebook DataConstruction.ipynb
+uv run python src/build_all_data.py        # rebuild every dataset in order
+uv run jupyter lab notebooks/              # same steps, one by one, with checks
 
 # Production script
 python src/build_ergm_data.py
@@ -254,7 +261,7 @@ python src/build_ergm_data.py
 
 | File | Unit | Rows | Description |
 |------|------|------|-------------|
-| `data/wto_dyadic_v2.csv` | Case-dyad | 8,373 | WTO dispute country pairs with case metadata (36 cols) |
+| `data/wto_dyadic_v2.csv` | Case-dyad | 8,154 | WTO dispute country pairs with case metadata (36 cols) |
 | `data/bilateral_trade_wto.csv` | Directed dyad-year | 545,333 | BACI trade + ATOP alliances + DESTA agreements, WTO-filtered |
 | `data/bilateral_trade_section_wto.csv` | Directed dyad-year-section | 6,374,486 | Sector-level trade, WTO-filtered |
 | `data/desta_panel_1995_2025.csv` | Undirected dyad-year | 235,011 | DESTA trade agreement panel |

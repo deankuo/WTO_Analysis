@@ -6,7 +6,7 @@ Constructs ERGM-ready datasets from WTO dispute and trade data.
 Outputs
 -------
 data/wto_cases_enriched.csv         644 rows — case-level: severity + HS + year
-data/wto_dyadic_enriched.csv        8,373 rows — case-dyad: severity by role + sector trade
+data/wto_dyadic_enriched.csv        8,154 rows — case-dyad: severity by role + sector trade
 data/ergm_dyad_year_eun.csv         ~545k rows — directed dyad-year, EU as EUN
 data/ergm_dyad_year_eu_disagg.csv   EU disputes disaggregated to individual member states
 
@@ -60,6 +60,9 @@ META_DROP_ON_MERGE = {"country", "stateabb", "un_country_name", "COWcode",
 # ══════════════════════════════════════════════════════════════════════════════
 # HELPERS
 # ══════════════════════════════════════════════════════════════════════════════
+
+LAST_YEAR = 2024   # last year covered by the trade and country panels
+
 
 def extract_year(date_series):
     """Parse a date string column and return the integer year."""
@@ -371,10 +374,12 @@ def aggregate_section_covariates(sec_path):
 
 def fix_eun_desta(trade_df, eu_mem_df):
     """
-    EUN rows in bilateral_trade_wto have label=0 because DESTA records EU
-    trade agreements through individual member states.
-    Fix: for each (EUN, partner, year), check if any EU member has label=1
-    with that partner; if so, inherit the DESTA variables.
+    DESTA records EU trade agreements through the individual member states, so the EUN
+    rows of bilateral_trade_wto come out as "no agreement". For every (EUN, partner, year)
+    in either direction, inherit the agreement of the EU member state (a member in that
+    year) with the deepest agreement with that partner; label = 0 when no member has one.
+
+    Agreements are undirected, so both directions use the same partner-year lookup.
     """
     print("[Step 4a] Fixing EUN DESTA values ...")
 
@@ -382,43 +387,34 @@ def fix_eun_desta(trade_df, eu_mem_df):
                   "typememb","depth_index","depth_rasch","flexrigid",
                   "flexescape","enforce","enforce01"]
 
-    # Build EU member set per year
-    eu_by_year = eu_mem_df[eu_mem_df["eu_member"]==1]\
-                     .groupby("year")["iso3c"].apply(set).to_dict()
+    # Rows where the exporter is an EU member state in that year and has an agreement
+    members = eu_mem_df.loc[eu_mem_df["eu_member"] == 1, ["iso3c", "year"]]\
+                       .rename(columns={"iso3c": "exporter"})
+    member_rows = trade_df.merge(members, on=["exporter", "year"], how="inner")
+    member_rows = member_rows[member_rows["label"] == 1]
 
-    # Get all individual EU member rows in bilateral_trade_wto
-    all_eu_iso = set(eu_mem_df["iso3c"].unique())
-    eu_member_rows = trade_df[trade_df["exporter"].isin(all_eu_iso) &
-                              ~trade_df["exporter"].eq("EUN")].copy()
+    # Best agreement per (partner, year): rated agreements first, deepest first
+    best = member_rows.rename(columns={"importer": "partner"})[["partner", "year"] + desta_cols]\
+        .sort_values("depth_index", ascending=False, na_position="last")\
+        .drop_duplicates(subset=["partner", "year"])
 
-    # For each (partner, year), find best DESTA match among EU members
-    # "Best" = label=1 with highest depth_index
-    eu_desta = eu_member_rows[eu_member_rows["label"]==1][
-        ["importer","year"] + desta_cols
-    ].sort_values("depth_index", ascending=False, na_position="last")\
-     .drop_duplicates(subset=["importer","year"])
+    def inherit(rows, partner_col):
+        rows = rows.drop(columns=desta_cols)
+        rows = rows.merge(best.rename(columns={"partner": partner_col}),
+                          on=[partner_col, "year"], how="left")
+        rows["label"] = rows["label"].fillna(0)
+        return rows
 
-    # Merge onto EUN rows
-    eun_mask = trade_df["exporter"] == "EUN"
-    eun_rows = trade_df[eun_mask].copy()
-    eun_rows = eun_rows.drop(columns=desta_cols)
-    eun_rows = eun_rows.merge(eu_desta, on=["importer","year"], how="left")
-
-    # Also fix importer=EUN (EUN as importer)
+    eun_exp_mask = trade_df["exporter"] == "EUN"
     eun_imp_mask = trade_df["importer"] == "EUN"
-    eun_imp_rows = trade_df[eun_imp_mask].copy()
-    eu_desta_exp = eu_member_rows[eu_member_rows["label"]==1][
-        ["exporter","year"] + desta_cols
-    ].sort_values("depth_index", ascending=False, na_position="last")\
-     .drop_duplicates(subset=["exporter","year"])
-    eun_imp_rows = eun_imp_rows.drop(columns=desta_cols)
-    eun_imp_rows = eun_imp_rows.merge(eu_desta_exp, on=["exporter","year"], how="left")
+    eun_exp_rows = inherit(trade_df[eun_exp_mask], "importer")
+    eun_imp_rows = inherit(trade_df[eun_imp_mask], "exporter")
 
-    # Reconstruct
-    non_eun = trade_df[~eun_mask & ~eun_imp_mask]
-    fixed = pd.concat([non_eun, eun_rows, eun_imp_rows], ignore_index=True)
-    n_fixed = (eun_rows["label"]==1).sum() + (eun_imp_rows["label"]==1).sum()
-    print(f"  EUN DESTA rows updated: {n_fixed} (from 0 -> 1)")
+    fixed = pd.concat([trade_df[~eun_exp_mask & ~eun_imp_mask], eun_exp_rows, eun_imp_rows],
+                      ignore_index=True)[trade_df.columns]
+    assert len(fixed) == len(trade_df)
+    print(f"  EUN as exporter: {int((eun_exp_rows['label']==1).sum())} of {len(eun_exp_rows)} rows with agreement; "
+          f"EUN as importer: {int((eun_imp_rows['label']==1).sum())} of {len(eun_imp_rows)}")
     return fixed
 
 
@@ -684,6 +680,12 @@ def build_ergm_eun(dyadic_enriched, annual_counts, tp_covariates, eun_node_attrs
             axis=1,
         )
     ]
+    # The panel covers 1995-2024 (trade and country data end in 2024): disputes filed
+    # later cannot be given covariates and are left out.
+    n_late = int((missing_disputes["year"] > LAST_YEAR).sum())
+    if n_late:
+        print(f"  [{n_late}] dispute dyad-years after {LAST_YEAR} dropped (outside panel coverage)")
+        missing_disputes = missing_disputes[missing_disputes["year"] <= LAST_YEAR]
     if len(missing_disputes) > 0:
         extra = pd.DataFrame(index=range(len(missing_disputes)), columns=df.columns)
         for col in missing_disputes.columns:

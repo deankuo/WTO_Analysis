@@ -11,6 +11,11 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # ── API keys (from environment / .env) ────────────────────────
+try:
+    from dotenv import load_dotenv
+    load_dotenv(PROJECT_ROOT / ".env")   # does not override variables already exported
+except ImportError:
+    pass
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 COHERE_API_KEY = os.getenv("COHERE_API_KEY")
@@ -21,9 +26,12 @@ if not os.getenv("LANGCHAIN_API_KEY"):
 
 # ── Models ────────────────────────────────────────────────────
 EMBEDDING_MODEL = "text-embedding-3-small"
-EXTRACTION_MODEL = "gpt-5-mini"   # Task A industry extraction
-CLASSIFICATION_MODEL = "gpt-5-mini"              # Task A HS classification
-SEVERITY_MODEL = "gpt-5-mini"     # Task B severity scoring
+# gpt-5-mini (used for the March 2026 runs) was retired by OpenAI and now returns 404.
+# Rows produced after the switch carry the model name in the `model` column of the outputs.
+EXTRACTION_MODEL = "gpt-5.4-mini"       # Task A industry extraction
+CLASSIFICATION_MODEL = "gpt-5.4-mini"   # Task A HS classification
+SEVERITY_MODEL = "gpt-5.4-mini"         # Task B severity scoring
+LEGACY_MODEL = "gpt-5-mini"             # label for rows produced before the switch
 RERANK_MODEL = "rerank-v3.5"                      # Cohere reranking
 
 # ── Store paths (pre-built, read-only) ────────────────────────
@@ -49,7 +57,18 @@ CHILD_CHUNK_OVERLAP = 200
 
 # ── Retrieval tuning ─────────────────────────────────────────
 # Task-specific routing defaults
-INDUSTRY_DOC_TYPE_FILTER = ["Request_For_Consultations", "Panel_Report"]
+# Doc-type tiers for industry extraction, tried in order: the first tier that has any
+# document for the case is used. Every WTO case has a consultation request (WT/DSn/1),
+# but 30 cases in the collected corpus are missing that PDF, so we fall back to the
+# panel request, then the reports, then any document of the case.
+# (The stores use `Report_Of_Panel`; the old value `Panel_Report` matched nothing.)
+INDUSTRY_DOC_TYPE_TIERS = [
+    ["Request_For_Consultations"],
+    ["Request_For_Establishment_Of_Panel"],
+    ["Report_Of_Panel", "Report_Of_Appellate_Body", "Appellate_Body_Report_And_Panel_Report"],
+    None,   # any document type
+]
+INDUSTRY_DOC_TYPE_FILTER = INDUSTRY_DOC_TYPE_TIERS[0]
 INDUSTRY_BM25_WEIGHT = 0.5
 INDUSTRY_SEMANTIC_WEIGHT = 0.5
 INDUSTRY_USE_HYDE = False
@@ -73,6 +92,10 @@ THIRD_PARTY_USE_MULTI_QUERY = False
 THIRD_PARTY_PRE_RERANK_K = 10
 
 TOP_K_FINAL = 8          # Final parent chunks returned to LLM
+# If the filtered candidate pool of a case has at most TOP_K_FINAL parent chunks, they are
+# returned directly (no embedding / vector search / BM25 / HyDE / rerank): ranking cannot
+# change which chunks the LLM sees. DIRECT_FETCH_PROBE is how many child chunks we probe.
+DIRECT_FETCH_PROBE = 300
 RRF_K = 60               # RRF smoothing constant
 NUM_QUERY_VARIANTS = 3   # Multi-query expansion count
 

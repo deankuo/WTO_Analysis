@@ -79,7 +79,7 @@ def main():
         logger.info("Task A Stage 2: HS section classification")
         logger.info("=" * 50)
         from rag.task_a_hs_classification import classify_all
-        classify_all(resume=resume)
+        classify_all(resume=resume, case_ids=args.cases, max_workers=args.workers)
 
     # ── Severity scoring (Task B) ──
     if "severity" in steps:

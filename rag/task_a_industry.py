@@ -25,12 +25,14 @@ from rag.config import (
     CASES_CSV_PATH,
     CHECKPOINT_EVERY,
     EXTRACTION_MODEL,
+    LEGACY_MODEL,
     LLM_TIMEOUT,
+    MAX_CONTEXT_CHARS,
     MAX_CASE_NUM,
     MAX_WORKERS,
     OUTPUT_DIR,
 )
-from rag.retrieval import retrieve
+from rag.retrieval import retrieve_with_info
 from rag.schemas import IndustryExtraction
 
 logger = logging.getLogger(__name__)
@@ -121,8 +123,12 @@ def _process_one_case(case_id: str, case_title: str, structured_llm) -> dict:
     query = _build_query(case_id, case_title)
 
     try:
-        parent_texts = retrieve(query, case_id, task="industry_extraction")
+        parent_texts, info = retrieve_with_info(query, case_id, task="industry_extraction")
         context = "\n\n---\n\n".join(parent_texts) if parent_texts else "(No documents retrieved)"
+        if len(context) > MAX_CONTEXT_CHARS:
+            context = context[:MAX_CONTEXT_CHARS] + "\n\n[... truncated]"
+        doc_types = info.get("doc_types")
+        retrieval_source = "|".join(doc_types) if isinstance(doc_types, list) else (doc_types or "none")
 
         result = structured_llm.invoke(
             INDUSTRY_PROMPT.format_messages(
@@ -144,6 +150,9 @@ def _process_one_case(case_id: str, case_title: str, structured_llm) -> dict:
             "notes": result.notes,
             "retrieved_context": context,
             "n_parents_retrieved": len(parent_texts),
+            "retrieval_source": retrieval_source,
+            "retrieval_mode": info.get("mode"),
+            "model": EXTRACTION_MODEL,
         }
 
     except Exception as e:
@@ -160,7 +169,25 @@ def _process_one_case(case_id: str, case_title: str, structured_llm) -> dict:
             "notes": f"ERROR: {e}",
             "retrieved_context": "",
             "n_parents_retrieved": 0,
+            "retrieval_source": "error",
+            "retrieval_mode": "error",
+            "model": EXTRACTION_MODEL,
         }
+
+
+def _save(results: list, output_path: str) -> pd.DataFrame:
+    """Write results sorted by case number, atomically (temp file + rename)."""
+    df = pd.DataFrame(results)
+    df["case_id"] = df["case_id"].astype(str)
+    if "model" in df.columns:   # rows from before the model column existed
+        df["model"] = df["model"].fillna(LEGACY_MODEL)
+        df["retrieval_source"] = df["retrieval_source"].fillna("Request_For_Consultations")
+        df["retrieval_mode"] = df["retrieval_mode"].fillna("hybrid")
+    df = df.sort_values("case_id", key=lambda c: c.astype(int)).reset_index(drop=True)
+    tmp = output_path + ".tmp"
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, output_path)
+    return df
 
 
 # ── Main extraction ───────────────────────────────────────────
@@ -169,12 +196,15 @@ def extract_all(
     case_ids: list[str] | None = None,
     resume: bool = True,
     max_workers: int = MAX_WORKERS,
+    force: bool = False,
 ) -> pd.DataFrame:
     """Run industry extraction for all (or specified) cases.
 
     Args:
         case_ids: List of case IDs to process. None = all 626.
         resume: If True, skip cases already in the output CSV.
+        force: With case_ids, re-run those cases even if already in the output
+            (their old rows are replaced; all other rows are kept).
         max_workers: Number of parallel threads.
 
     Returns:
@@ -193,6 +223,8 @@ def extract_all(
     if resume and os.path.exists(output_path):
         try:
             existing = pd.read_csv(output_path, dtype={"case_id": str})
+            if force and case_ids:
+                existing = existing[~existing["case_id"].isin([str(c) for c in case_ids])]
             completed = set(existing["case_id"].tolist())
             results = existing.to_dict("records")
             logger.info("Resuming: %d cases already completed", len(completed))
@@ -226,7 +258,7 @@ def extract_all(
             results.append(result)
             done_count += 1
             if done_count % CHECKPOINT_EVERY == 0:
-                pd.DataFrame(results).to_csv(output_path, index=False)
+                _save(results, output_path)
                 logger.info("Checkpoint: saved %d results", len(results))
 
     if max_workers <= 1:
@@ -246,8 +278,7 @@ def extract_all(
                     pbar.update(1)
 
     # Final save
-    df = pd.DataFrame(results)
-    df.to_csv(output_path, index=False)
+    df = _save(results, output_path)
     logger.info("Saved %d results to %s", len(df), output_path)
 
     # Print title coverage stats
@@ -268,6 +299,7 @@ if __name__ == "__main__":
     parser.add_argument("--cases", nargs="*", help="Specific case IDs to process")
     parser.add_argument("--no-resume", action="store_true", help="Start fresh, ignore existing output")
     parser.add_argument("--workers", type=int, default=MAX_WORKERS, help="Parallel threads")
+    parser.add_argument("--force", action="store_true", help="With --cases: re-run those cases, replacing their rows")
     args = parser.parse_args()
 
-    extract_all(case_ids=args.cases, resume=not args.no_resume, max_workers=args.workers)
+    extract_all(case_ids=args.cases, resume=not args.no_resume, max_workers=args.workers, force=args.force)

@@ -1,7 +1,8 @@
 """Hybrid retrieval pipeline for WTO dispute documents.
 
 Exposes a single function `retrieve()` that both tasks call.
-Internally: routing → multi-query → hybrid search → RRF → rerank → parent lookup.
+Internally: routing (doc-type tiers) → small-pool shortcut, else
+multi-query/HyDE → hybrid search → RRF → rerank → parent lookup.
 
 Stores are loaded lazily on first call and kept in module-level singletons.
 """
@@ -27,10 +28,11 @@ from rag.config import (
     CHROMA_DB_DIR,
     COHERE_API_KEY,
     COHERE_SLEEP_SECONDS,
+    DIRECT_FETCH_PROBE,
     EMBEDDING_MODEL,
     EXTRACTION_MODEL,
     INDUSTRY_BM25_WEIGHT,
-    INDUSTRY_DOC_TYPE_FILTER,
+    INDUSTRY_DOC_TYPE_TIERS,
     INDUSTRY_PRE_RERANK_K,
     INDUSTRY_SEMANTIC_WEIGHT,
     INDUSTRY_USE_HYDE,
@@ -146,7 +148,7 @@ def _get_routing_params(task: str) -> Dict:
     """Return task-specific retrieval parameters."""
     if task == "industry_extraction":
         return {
-            "doc_type_filter": INDUSTRY_DOC_TYPE_FILTER,
+            "doc_type_tiers": INDUSTRY_DOC_TYPE_TIERS,
             "authoring_entity_filter": None,
             "bm25_weight": INDUSTRY_BM25_WEIGHT,
             "semantic_weight": INDUSTRY_SEMANTIC_WEIGHT,
@@ -156,7 +158,7 @@ def _get_routing_params(task: str) -> Dict:
         }
     elif task == "severity_scoring":
         return {
-            "doc_type_filter": SEVERITY_DOC_TYPE_FILTER,
+            "doc_type_tiers": [SEVERITY_DOC_TYPE_FILTER],
             "authoring_entity_filter": SEVERITY_AUTHORING_ENTITY_FILTER,
             "bm25_weight": SEVERITY_BM25_WEIGHT,
             "semantic_weight": SEVERITY_SEMANTIC_WEIGHT,
@@ -166,7 +168,7 @@ def _get_routing_params(task: str) -> Dict:
         }
     elif task == "third_party_scoring":
         return {
-            "doc_type_filter": THIRD_PARTY_DOC_TYPE_FILTER,
+            "doc_type_tiers": [THIRD_PARTY_DOC_TYPE_FILTER],
             "authoring_entity_filter": THIRD_PARTY_AUTHORING_ENTITY_FILTER,
             "bm25_weight": THIRD_PARTY_BM25_WEIGHT,
             "semantic_weight": THIRD_PARTY_SEMANTIC_WEIGHT,
@@ -269,39 +271,41 @@ def _bm25_search(
     k: int,
 ) -> List[Document]:
     """Run BM25 search using per-case index (fast) or global fallback."""
-    # Try per-case index first (searches ~100 docs instead of 65k)
+    # Per-case index. Score only the chunks that pass the metadata filter: taking the
+    # top-k over the whole case first and filtering afterwards drops the short request
+    # documents, because panel-report chunks dominate the unfiltered ranking.
+    def _passes(meta: Dict) -> bool:
+        if doc_type_filter and meta.get("doc_type") not in doc_type_filter:
+            return False
+        if authoring_entity_filter and meta.get("authoring_entity") not in authoring_entity_filter:
+            return False
+        return True
+
     try:
         bm25_dict = _get_bm25_per_case()
         retriever = bm25_dict.get(case_id)
         if retriever is None:
             logger.warning("No BM25 index for case %s", case_id)
             return []
-        raw_results = retriever.invoke(query)
+        allowed = [i for i, d in enumerate(retriever.docs) if _passes(d.metadata)]
+        if not allowed:
+            return []
+        scores = retriever.vectorizer.get_scores(retriever.preprocess_func(query))
+        allowed.sort(key=lambda i: scores[i], reverse=True)
+        return [retriever.docs[i] for i in allowed[:k]]
     except FileNotFoundError:
         # Fallback to global BM25 if per-case not built yet
         logger.warning("Per-case BM25 not found, falling back to global index")
-        bm25 = _get_bm25()
         try:
-            raw_results = bm25.invoke(query)
+            raw_results = _get_bm25().invoke(query)
         except Exception as e:
             logger.warning("BM25 search failed: %s", e)
             return []
+        return [d for d in raw_results
+                if d.metadata.get("case_id") == case_id and _passes(d.metadata)][:k]
     except Exception as e:
         logger.warning("BM25 search failed: %s", e)
         return []
-
-    # Post-filter by doc_type / authoring_entity (case_id already scoped)
-    filtered = []
-    for doc in raw_results:
-        meta = doc.metadata
-        if doc_type_filter and meta.get("doc_type") not in doc_type_filter:
-            continue
-        if authoring_entity_filter and meta.get("authoring_entity") not in authoring_entity_filter:
-            continue
-        filtered.append(doc)
-        if len(filtered) >= k:
-            break
-    return filtered
 
 
 # ── Stage 4: RRF Fusion ──────────────────────────────────────
@@ -341,6 +345,9 @@ def _rerank(
     """Rerank child chunks using Cohere. Thread-safe with serialized access."""
     if not documents:
         return []
+    if len(documents) <= top_n:
+        # Nothing to cut: reranking would only reorder what the LLM sees anyway.
+        return documents
 
     co = _get_cohere()
     texts = [doc.page_content for doc in documents]
@@ -381,12 +388,17 @@ def _lookup_parents(documents: List[Document]) -> List[str]:
     ))
 
     parent_texts = []
+    seen_texts = set()   # the same document can be filed in several case folders
     for pid in parent_ids:
         raw = store.mget([pid])[0]
         if raw:
             try:
                 parent_data = json.loads(raw.decode("utf-8"))
-                parent_texts.append(parent_data["text"])
+                text = parent_data["text"]
+                if text in seen_texts:
+                    continue
+                seen_texts.add(text)
+                parent_texts.append(text)
             except (json.JSONDecodeError, KeyError) as e:
                 logger.warning("Failed to parse parent %s: %s", pid, e)
         else:
@@ -395,7 +407,100 @@ def _lookup_parents(documents: List[Document]) -> List[str]:
     return parent_texts
 
 
+# ── Candidate pool probe (metadata only, no embedding) ───────
+
+def _probe_candidates(chroma_filter: Dict, limit: int = DIRECT_FETCH_PROBE) -> List[Document]:
+    """Fetch up to `limit` child chunks matching a metadata filter, without vector search."""
+    vs = _get_vectorstore()
+    try:
+        got = vs.get(where=chroma_filter, include=["metadatas"], limit=limit)
+    except Exception as e:
+        logger.warning("Candidate probe failed: %s", e)
+        return []
+    return [Document(page_content="", metadata=m) for m in (got.get("metadatas") or []) if m]
+
+
 # ── Public API ────────────────────────────────────────────────
+
+def retrieve_with_info(
+    query: str,
+    case_id: str,
+    task: Literal["industry_extraction", "severity_scoring", "third_party_scoring"],
+    top_k_final: int = TOP_K_FINAL,
+) -> tuple:
+    """Like `retrieve`, but also returns how the context was obtained.
+
+    Returns:
+        (parent_texts, info) where info = {"doc_types": tier used (list or "any" or None),
+        "mode": "direct" | "hybrid" | "none"}.
+    """
+    # ── Stage 1: Routing ──
+    params = _get_routing_params(task)
+    authoring_entity_filter = params["authoring_entity_filter"]
+    bm25_weight = params["bm25_weight"]
+    semantic_weight = params["semantic_weight"]
+    pre_rerank_k = params["pre_rerank_k"]
+
+    # ── Stage 1b: pick the first doc-type tier that has documents for this case ──
+    doc_type_filter = None
+    chroma_filter = None
+    probe: List[Document] = []
+    for tier in params["doc_type_tiers"]:
+        chroma_filter = _build_chroma_filter(case_id, tier, authoring_entity_filter)
+        probe = _probe_candidates(chroma_filter)
+        if probe:
+            doc_type_filter = tier
+            break
+    if not probe:
+        logger.warning("No documents for case %s, task %s", case_id, task)
+        return [], {"doc_types": None, "mode": "none"}
+
+    info = {"doc_types": doc_type_filter if doc_type_filter else "any"}
+
+    # ── Shortcut: small pool → return every parent, in document order ──
+    n_parents = len({d.metadata.get("parent_id") for d in probe})
+    if len(probe) < DIRECT_FETCH_PROBE and n_parents <= top_k_final:
+        probe.sort(key=lambda d: str(d.metadata.get("parent_id")))
+        info["mode"] = "direct"
+        return _lookup_parents(probe), info
+
+    # ── Stage 2: Query translation ──
+    all_queries = [query]
+
+    if params["use_multi_query"]:
+        all_queries.extend(_generate_query_variants(query))
+
+    if params["use_hyde"]:
+        hyde_text = _generate_hyde(query)
+        if hyde_text:
+            all_queries.append(hyde_text)
+
+    # ── Stage 3: Hybrid search (per query) ──
+    result_lists: List[List[Document]] = []
+    weights: List[float] = []
+
+    for q in all_queries:
+        result_lists.append(_semantic_search(q, chroma_filter, k=pre_rerank_k))
+        weights.append(semantic_weight)
+
+        result_lists.append(
+            _bm25_search(q, case_id, doc_type_filter, authoring_entity_filter, k=pre_rerank_k))
+        weights.append(bm25_weight)
+
+    # ── Stage 4: RRF fusion ──
+    top_children = _reciprocal_rank_fusion(result_lists, weights)[:pre_rerank_k]
+
+    if not top_children:
+        logger.warning("No results for case %s, task %s", case_id, task)
+        return [], {"doc_types": info["doc_types"], "mode": "none"}
+
+    # ── Stage 5: Cohere rerank ──
+    reranked = _rerank(query, top_children, top_n=top_k_final)
+
+    # ── Stage 6: Parent lookup ──
+    info["mode"] = "hybrid"
+    return _lookup_parents(reranked), info
+
 
 def retrieve(
     query: str,
@@ -405,60 +510,7 @@ def retrieve(
 ) -> List[str]:
     """Retrieve parent chunk texts relevant to a query for a given case.
 
-    This is the ONLY retrieval interface. Both tasks call this.
-
     Returns:
-        List of parent chunk texts, ranked by relevance (typically 5-8 items).
+        List of parent chunk texts (at most `top_k_final`).
     """
-    # ── Stage 1: Routing ──
-    params = _get_routing_params(task)
-    doc_type_filter = params["doc_type_filter"]
-    authoring_entity_filter = params["authoring_entity_filter"]
-    bm25_weight = params["bm25_weight"]
-    semantic_weight = params["semantic_weight"]
-    use_hyde = params["use_hyde"]
-    use_multi_query = params["use_multi_query"]
-    pre_rerank_k = params["pre_rerank_k"]
-
-    # ── Stage 2: Query translation ──
-    all_queries = [query]
-
-    if use_multi_query:
-        variants = _generate_query_variants(query)
-        all_queries.extend(variants)
-
-    if use_hyde:
-        hyde_text = _generate_hyde(query)
-        if hyde_text:
-            all_queries.append(hyde_text)
-
-    # ── Stage 3: Hybrid search (per query) ──
-    chroma_filter = _build_chroma_filter(case_id, doc_type_filter, authoring_entity_filter)
-
-    result_lists: List[List[Document]] = []
-    weights: List[float] = []
-
-    for q in all_queries:
-        sem_results = _semantic_search(q, chroma_filter, k=pre_rerank_k)
-        result_lists.append(sem_results)
-        weights.append(semantic_weight)
-
-        bm25_results = _bm25_search(q, case_id, doc_type_filter, authoring_entity_filter, k=pre_rerank_k)
-        result_lists.append(bm25_results)
-        weights.append(bm25_weight)
-
-    # ── Stage 4: RRF fusion ──
-    fused = _reciprocal_rank_fusion(result_lists, weights)
-    top_children = fused[:pre_rerank_k]
-
-    if not top_children:
-        logger.warning("No results for case %s, task %s", case_id, task)
-        return []
-
-    # ── Stage 5: Cohere rerank ──
-    reranked = _rerank(query, top_children, top_n=top_k_final)
-
-    # ── Stage 6: Parent lookup ──
-    parent_texts = _lookup_parents(reranked)
-
-    return parent_texts
+    return retrieve_with_info(query, case_id, task, top_k_final)[0]
