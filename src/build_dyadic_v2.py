@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Build wto_dyadic_v2.csv from wto_cases_v2.csv.
+Build interim/wto_dyadic_v2.csv from reference/wto_cases_v2.csv.
 
 Expands each case into dyadic rows:
   complainant-respondent   (C-R)
   third_party-respondent   (TP-R)
   complainant-third_party  (C-TP)
 
-ISO3 / COW codes looked up from wto_mem_list.csv (+ baci_to_iso3_mapping.csv fallback).
+ISO3 / COW codes looked up from reference/wto_mem_list.csv (+ reference/baci_to_iso3_mapping.csv fallback).
 
 Usage:
   python src/build_dyadic_v2.py
@@ -49,10 +49,10 @@ def parse_country_field(val):
 
 # ── ISO3 / COW lookup ─────────────────────────────────────────────────────────
 def build_lookup():
-    wto_mem  = pd.read_csv(p("wto_mem_list.csv"))
+    wto_mem  = pd.read_csv(p("reference/wto_mem_list.csv"))
     wto_lkp  = wto_mem.set_index("member")[["iso3c", "ccode"]].to_dict("index")
     try:
-        baci_map = pd.read_csv(p("baci_to_iso3_mapping.csv"))
+        baci_map = pd.read_csv(p("reference/baci_to_iso3_mapping.csv"))
         baci_lkp = baci_map.set_index("country_name")[["iso3", "ccode"]].to_dict("index")
     except FileNotFoundError:
         baci_lkp = {}
@@ -71,7 +71,7 @@ def get_country_info(name, wto_lkp, baci_lkp):
 # ── main build ────────────────────────────────────────────────────────────────
 def build(write: bool = True) -> pd.DataFrame:
     """Expand each case into C-R, TP-R and C-TP dyads (one row per case-pair-relationship)."""
-    wto_cases = pd.read_csv(p("wto_cases_v2.csv"), encoding="utf-8", dtype={"case": str})
+    wto_cases = pd.read_csv(p("reference/wto_cases_v2.csv"), encoding="utf-8", dtype={"case": str})
     wto_lkp, baci_lkp = build_lookup()
 
     rows = []
@@ -127,8 +127,8 @@ def build(write: bool = True) -> pd.DataFrame:
     df = df[fixed_cols + remaining]
 
     if write:
-        df.to_csv(p("wto_dyadic_v2.csv"), index=False, encoding="utf-8")
-    print(f"{'Saved' if write else 'Built'} wto_dyadic_v2.csv: {len(df):,} rows from {len(wto_cases)} cases")
+        df.to_csv(p("interim/wto_dyadic_v2.csv"), index=False, encoding="utf-8")
+    print(f"{'Saved' if write else 'Built'} interim/wto_dyadic_v2.csv: {len(df):,} rows from {len(wto_cases)} cases")
 
     # Report unmatched
     unmatched = (set(df.loc[df["iso3_1"].isna(), "country1"].unique()) |

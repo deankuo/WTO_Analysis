@@ -43,7 +43,7 @@ CLR_TEAL   <- "#148F77"
 # 1. DATA LOADING
 # =============================================================================
 
-df <- read.csv("./data/wto_cases_v2.csv", stringsAsFactors = FALSE) %>%
+df <- read.csv("./data/reference/wto_cases_v2.csv", stringsAsFactors = FALSE) %>%
   mutate(
     # Harmonise country names
     across(c(complainant, respondent, third_parties),
@@ -295,11 +295,11 @@ print(litig_combined)
 # =============================================================================
 
 dyadic_cr  <- tryCatch(
-  read.csv("data/wto_dyadic_enriched.csv", stringsAsFactors = FALSE),
+  read.csv("data/final/wto_dyadic_enriched.csv", stringsAsFactors = FALSE),
   error = function(e) NULL
 )
 trade_ally <- tryCatch(
-  read.csv("data/bilateral_trade_wto.csv", stringsAsFactors = FALSE) %>%
+  read.csv("data/interim/bilateral_trade_wto.csv", stringsAsFactors = FALSE) %>%
     select(exporter, importer, year, atopally),
   error = function(e) NULL
 )
@@ -402,8 +402,8 @@ if (file.exists(sev_path)) {
 
   # Join case_type if missing
   if (!"case_type" %in% names(sev_df) &&
-      file.exists("data/wto_dyadic_enriched.csv")) {
-    ct <- read.csv("data/wto_dyadic_enriched.csv", stringsAsFactors = FALSE) %>%
+      file.exists("data/final/wto_dyadic_enriched.csv")) {
+    ct <- read.csv("data/final/wto_dyadic_enriched.csv", stringsAsFactors = FALSE) %>%
       filter(relationship == "complainant-respondent") %>%
       select(case_id, case_type) %>% distinct()
     sev_df <- left_join(sev_df, ct, by = "case_id")

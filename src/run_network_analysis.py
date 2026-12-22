@@ -2,7 +2,7 @@
 """
 WTO Dispute Settlement Network Analysis
 ========================================
-Builds annual dispute networks from wto_cases_v2.csv and computes:
+Builds annual dispute networks from reference/wto_cases_v2.csv and computes:
   - Basic stats: nodes, edges, disputes, density, avg degree
   - Relationship counts: CR, CTP, RTP edges
   - Conflict density and support ratio
@@ -11,8 +11,8 @@ Builds annual dispute networks from wto_cases_v2.csv and computes:
   - Top countries by role (complainant / respondent / third party)
 
 Outputs:
-  data/wto_network_analysis_1995-2025.json  — per-year detailed metrics
-  data/wto_network_stats_1995-2025.csv      — flat CSV summary
+  data/network/wto_network_analysis_1995-2025.json  — per-year detailed metrics
+  data/network/wto_network_stats_1995-2025.csv      — flat CSV summary
   output/sna/disputes_per_year.png
   output/sna/network_metrics.png
   output/sna/relationship_types.png
@@ -60,7 +60,7 @@ def parse_semicolon(s):
 
 
 def load_cases(path=None):
-    path = path or os.path.join(DATA, "wto_cases_v2.csv")
+    path = path or os.path.join(DATA, "reference/wto_cases_v2.csv")
     df = pd.read_csv(path)
     df["year"] = pd.to_datetime(
         df["consultations_requested"], format="mixed", errors="coerce"
@@ -303,7 +303,7 @@ def run(years=None, save=True, plots=True, cases_path=None):
 
     if save:
         os.makedirs(OUT, exist_ok=True)
-        json_path = os.path.join(DATA, f"wto_network_analysis_{yr_min}-{yr_max}.json")
+        json_path = os.path.join(DATA, "network", f"wto_network_analysis_{yr_min}-{yr_max}.json")
         # Convert int64 keys to plain int for JSON serialization
         # Convert numpy int64 keys to plain int
         results_clean = {int(k): v for k, v in results.items()}
@@ -311,11 +311,11 @@ def run(years=None, save=True, plots=True, cases_path=None):
             json.dump(results_clean, f, indent=2, ensure_ascii=False, cls=_NumpyEncoder)
         print(f"  JSON: {json_path}")
 
-        csv_path = os.path.join(DATA, f"wto_network_stats_{yr_min}-{yr_max}.csv")
+        csv_path = os.path.join(DATA, "network", f"wto_network_stats_{yr_min}-{yr_max}.csv")
         stats_df.to_csv(csv_path, index=False)
         print(f"  CSV:  {csv_path}")
 
-        role_path = os.path.join(DATA, "wto_country_roles_cumulative.csv")
+        role_path = os.path.join(DATA, "network", "wto_country_roles_cumulative.csv")
         cumulative_role_summary(df).to_csv(role_path, index=False)
         print(f"  Roles: {role_path}")
 

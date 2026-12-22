@@ -2,9 +2,8 @@ library(data.table)
 library(fixest)
 library(modelsummary)
 
-annual <- read.csv("icews_annual_regression_panel.csv")
-es <- read.csv("stacked_matched_event_panel_dynamic_window.csv")
-
+annual <- read.csv("./data/did/icews_annual_regression_panel.csv")
+es <- read.csv("./data/did/stacked_matched_event_panel_dynamic_window.csv")
 # ============================================================
 # 2. Annual interaction model
 # ============================================================

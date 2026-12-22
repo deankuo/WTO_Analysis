@@ -4,7 +4,7 @@ Two-stage scraper:
   1. Scrape the status page to get all case titles (DS1–DS600+)
   2. Scrape each individual case page for: current status, key facts table, summary
 
-Output: Data/wto_cases_v2.csv (comprehensive, UTF-8)
+Output: Data/reference/wto_cases_v2.csv (comprehensive, UTF-8)
 
 Usage:
     # Full scrape (all cases)
@@ -53,9 +53,9 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(PROJECT_ROOT, "data")
-OUTPUT_PATH = os.path.join(DATA_DIR, "wto_cases_v2.csv")
+OUTPUT_PATH = os.path.join(DATA_DIR, "reference/wto_cases_v2.csv")
 CHECKPOINT_PATH = os.path.join(DATA_DIR, "wto_cases_v2_checkpoint.csv")
-TITLES_PATH = os.path.join(DATA_DIR, "wto_case_titles.json")
+TITLES_PATH = os.path.join(DATA_DIR, "reference/wto_case_titles.json")
 
 SELENIUM_DIR = os.path.dirname(PROJECT_ROOT)  # /Users/deankuo/Desktop/python/selenium
 

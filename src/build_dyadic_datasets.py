@@ -14,14 +14,14 @@ Steps (each a function; shown one by one in notebooks/02_dyadic_trade.ipynb):
   4. filter_wto_members    keep dyad-years where both sides are WTO members that year
 
 Inputs:
-  data/bilateral_trade_aggregate.csv, data/bilateral_trade_by_section.csv  (build_baci_trade.py)
-  data/country_meta_1995_2024.csv   (build_country_panel.py)
-  data/desta_panel_1995_2025.csv    (build_desta_panel.py)
-  data/ATOP_5.1/atop5_1ddyr.csv, data/wto_mem_list.csv
+  data/interim/bilateral_trade_aggregate.csv, data/interim/bilateral_trade_by_section.csv  (build_baci_trade.py)
+  data/final/country_meta_1995_2024.csv   (build_country_panel.py)
+  data/interim/desta_panel_1995_2025.csv    (build_desta_panel.py)
+  data/raw/ATOP_5.1/atop5_1ddyr.csv, data/reference/wto_mem_list.csv
 
 Outputs:
-  data/bilateral_trade_wto.csv          (WTO-filtered aggregate)
-  data/bilateral_trade_section_wto.csv  (WTO-filtered section-level)
+  data/interim/bilateral_trade_wto.csv          (WTO-filtered aggregate)
+  data/final/bilateral_trade_section_wto.csv  (WTO-filtered section-level)
 """
 
 import os
@@ -51,7 +51,7 @@ def add_trade_dependence(trade: pd.DataFrame, meta: pd.DataFrame = None) -> pd.D
     Must run before the WTO filter (imports are looked up from the reverse dyad).
     """
     if meta is None:
-        meta = pd.read_csv(os.path.join(DATA_DIR, "country_meta_1995_2024.csv"),
+        meta = pd.read_csv(os.path.join(DATA_DIR, "final/country_meta_1995_2024.csv"),
                            usecols=["iso3c", "year", "gdp"])
     n = len(trade)
     rev = trade[["year", "exporter", "importer", "total_trade_ij"]].rename(
@@ -79,7 +79,7 @@ def merge_atop(trade: pd.DataFrame) -> pd.DataFrame:
     stateA -> exporter_ccode, stateB -> importer_ccode.
     Forward-fills 2019-2024 from 2018 (ATOP's last year).
     """
-    atop = pd.read_csv(os.path.join(DATA_DIR, "ATOP_5.1", "atop5_1ddyr.csv"))
+    atop = pd.read_csv(os.path.join(DATA_DIR, "raw", "ATOP_5.1", "atop5_1ddyr.csv"))
     atop = atop[["stateA", "stateB", "year"] + ATOP_COLS].copy()
 
     # Forward-fill 2019-2024
@@ -173,7 +173,7 @@ def filter_wto_members(
     Filter to keep only rows where both exporter and importer are WTO members
     in the given year (time-varying membership).
     """
-    wto_mem = pd.read_csv(os.path.join(DATA_DIR, "wto_mem_list.csv"))
+    wto_mem = pd.read_csv(os.path.join(DATA_DIR, "reference/wto_mem_list.csv"))
     join_map = wto_mem.set_index("iso3c")["year"].to_dict()
 
     exp_join = trade[exporter_col].map(join_map).fillna(9999)
@@ -195,13 +195,13 @@ def main():
 
     # Step 1: DESTA panel (built by src/build_desta_panel.py)
     print("\n[1/5] Loading DESTA panel...")
-    desta = pd.read_csv(os.path.join(DATA_DIR, "desta_panel_1995_2025.csv"))
+    desta = pd.read_csv(os.path.join(DATA_DIR, "interim/desta_panel_1995_2025.csv"))
     print(f"  DESTA panel: {len(desta):,} rows")
 
     # Step 2: Load base trade data, recompute trade dependence from the current panel
     print("\n[2/5] Loading bilateral trade data...")
-    trade_agg = pd.read_csv(os.path.join(DATA_DIR, "bilateral_trade_aggregate.csv"))
-    trade_sec = pd.read_csv(os.path.join(DATA_DIR, "bilateral_trade_by_section.csv"))
+    trade_agg = pd.read_csv(os.path.join(DATA_DIR, "interim/bilateral_trade_aggregate.csv"))
+    trade_sec = pd.read_csv(os.path.join(DATA_DIR, "interim/bilateral_trade_by_section.csv"))
     print(f"  Aggregate: {len(trade_agg):,} rows")
     print(f"  Section:   {len(trade_sec):,} rows")
     trade_agg = add_trade_dependence(trade_agg)
@@ -222,11 +222,11 @@ def main():
     # Save outputs
     print("\nSaving outputs...")
 
-    agg_path = os.path.join(DATA_DIR, "bilateral_trade_wto.csv")
+    agg_path = os.path.join(DATA_DIR, "interim/bilateral_trade_wto.csv")
     trade_wto.to_csv(agg_path, index=False)
     print(f"  Saved: {agg_path} ({len(trade_wto):,} rows, {len(trade_wto.columns)} cols)")
 
-    sec_path = os.path.join(DATA_DIR, "bilateral_trade_section_wto.csv")
+    sec_path = os.path.join(DATA_DIR, "final/bilateral_trade_section_wto.csv")
     trade_sec_wto.to_csv(sec_path, index=False)
     print(f"  Saved: {sec_path} ({len(trade_sec_wto):,} rows)")
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Build the DESTA trade-agreement panel  data/desta_panel_1995_2025.csv
+Build the DESTA trade-agreement panel  data/interim/desta_panel_1995_2025.csv
 (undirected dyad-year: one row per country pair and year, 1995-2025).
 
-Sources (data/DESTA/):
+Sources (data/raw/DESTA/):
   desta_list_of_treaties_dyads.csv   one row per treaty x country pair, with signature year
   desta_indices.csv                  depth / flexibility / enforcement indices per treaty
 
@@ -18,8 +18,8 @@ Steps (functions, so notebooks/02_dyadic_trade.ipynb can show each one):
 
 `label` = 1 once the pair has ANY treaty in DESTA. (It used to be "has a depth index",
 which coded accession and consolidated treaties - they carry no index of their own - as
-"no agreement".) Depth columns stay NaN for those treaties: use `label` as the
-agreement indicator and the depth indices only where they are observed.
+"no agreement".) Accessions inherit the depth / flexibility / enforcement indices of
+their base treaty; treaties DESTA never coded keep NaN indices with label = 1.
 
 Usage:
     python src/build_desta_panel.py            # dry run, compares with the file on disk
@@ -35,7 +35,7 @@ import pandas as pd
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(BASE, "data")
-OUT_PATH = os.path.join(DATA, "desta_panel_1995_2025.csv")
+OUT_PATH = os.path.join(DATA, "interim/desta_panel_1995_2025.csv")
 
 INDEX_COLS = ["depth_index", "depth_rasch", "flexrigid", "flexescape", "enforce", "enforce01"]
 TREATY_COLS = ["number", "base_treaty", "name", "entry_type", "typememb"] + INDEX_COLS
@@ -44,13 +44,23 @@ FIRST_YEAR, LAST_YEAR = 1995, 2025
 
 def load_treaty_dyads() -> pd.DataFrame:
     """Treaty x country-pair rows with the treaty's indices attached."""
-    dyads = pd.read_csv(os.path.join(DATA, "DESTA", "desta_list_of_treaties_dyads.csv"),
+    dyads = pd.read_csv(os.path.join(DATA, "raw", "DESTA", "desta_list_of_treaties_dyads.csv"),
                         encoding="latin-1")
-    idx = pd.read_csv(os.path.join(DATA, "DESTA", "desta_indices.csv"))
+    idx = pd.read_csv(os.path.join(DATA, "raw", "DESTA", "desta_indices.csv"))
     idx = idx[["number", "base_treaty"] + INDEX_COLS]
     assert not idx.duplicated(["number", "base_treaty"]).any()
     out = dyads.merge(idx, on=["number", "base_treaty"], how="left")
     assert len(out) == len(dyads)
+
+    # Accessions (and some consolidated versions) are not coded separately in the indices
+    # file: a country joining an existing agreement is bound by that agreement, so those
+    # rows inherit the indices of their base treaty (`inherited_depth` = 1).
+    base = idx[idx["number"].astype(str) == idx["base_treaty"].astype(str)]
+    base = base.dropna(subset=["depth_rasch"]).set_index("base_treaty")[INDEX_COLS]
+    assert base.index.is_unique
+    missing = out["depth_rasch"].isna() & out["base_treaty"].isin(base.index)
+    out.loc[missing, INDEX_COLS] = base.loc[out.loc[missing, "base_treaty"]].values
+    out["inherited_depth"] = missing.astype(int)
     return out
 
 
@@ -91,7 +101,7 @@ def add_codes(panel: pd.DataFrame) -> pd.DataFrame:
             to_iso3[code] = iso3
     to_iso3[158] = "TAW"   # the panel uses TAW for Taiwan
 
-    meta = pd.read_csv(os.path.join(DATA, "country_meta_1995_2024.csv"), usecols=["iso3c", "ccode"])
+    meta = pd.read_csv(os.path.join(DATA, "final/country_meta_1995_2024.csv"), usecols=["iso3c", "ccode"])
     to_ccode = meta.drop_duplicates().set_index("iso3c")["ccode"].to_dict()
 
     panel = panel.copy()

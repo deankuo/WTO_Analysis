@@ -6,7 +6,7 @@ Two-step classification per case:
 
 Inputs:
   - data/output/industry_extraction.csv (product_descriptions, notes from Stage 1)
-  - Data/wto_cases_v2.csv (product column = title-derived ground truth)
+  - Data/reference/wto_cases_v2.csv (product column = title-derived ground truth)
   - RAG retrieval (original document text, re-retrieved per case)
 
 Outputs:
@@ -228,7 +228,7 @@ def classify_all(
       2. Classify into HS sections with reasoning
 
     Two independent classifications per case:
-      - title_hs_sections: from `product` column in wto_cases_v2.csv (ground truth)
+      - title_hs_sections: from `product` column in reference/wto_cases_v2.csv (ground truth)
       - hs_sections: from RAG product_descriptions + retrieved context
 
     Mutual exclusivity enforced:
@@ -268,7 +268,7 @@ def classify_all(
 
     logger.info("Loaded %d cases from %s", len(df), input_path)
 
-    # Load product column from wto_cases_v2.csv as ground truth
+    # Load product column from reference/wto_cases_v2.csv as ground truth
     cases_df = pd.read_csv(CASES_CSV_PATH, dtype={"case": str})
     cases_df["case_id"] = cases_df["case"].str.replace(r"^DS", "", regex=True)
     product_lookup = cases_df.set_index("case_id")["product"].to_dict()

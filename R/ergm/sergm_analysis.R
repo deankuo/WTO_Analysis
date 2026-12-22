@@ -45,7 +45,7 @@
 # Data notes:
 #   - EUN node attrs in country_meta (via src/impute_eun_meta.py)
 #   - Section covariates (trade_hhi, max_export_conc, max_reverse_dep)
-#     in ergm_dyad_year_eun.csv (from build_ergm_data.py)
+#     in final/ergm_dyad_year_eun.csv (from build_ergm_data.py)
 #   - atopally_t1 etc. NOT in dataset
 #   - Ideal points: non-UN-member nodes dropped via ip-complete node set
 #     (Models S2 & S3); 0 is a valid substantive value, so not imputed
@@ -80,9 +80,9 @@ ERGM_SIGN_AVAILABLE <- tryCatch({
 # 1. READ DATA
 # ===========================================================================
 
-wto_dyadic   <- read.csv("data/wto_dyadic_enriched.csv",    stringsAsFactors = FALSE)
-ergm_panel   <- read.csv("data/ergm_dyad_year_eun.csv",     stringsAsFactors = FALSE)
-country_meta <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
+wto_dyadic   <- read.csv("data/final/wto_dyadic_enriched.csv",    stringsAsFactors = FALSE)
+ergm_panel   <- read.csv("data/final/ergm_dyad_year_eun.csv",     stringsAsFactors = FALSE)
+country_meta <- read.csv("data/final/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
 if (!"EUN" %in% country_meta$iso3c) {
   stop("EUN not found in country_meta. Run: python src/build_country_panel.py --write")
@@ -418,7 +418,7 @@ cat("Nodes in S2 but not S3 (have idealpoint, lack V-Dem):",
 #' build_signed_nets
 #'
 #' @param edges_agg    Aggregated signed edge list (node_a, node_b, year, sign)
-#' @param panel        Dyadic panel for edge covariates (ergm_dyad_year_eun.csv)
+#' @param panel        Dyadic panel for edge covariates (final/ergm_dyad_year_eun.csv)
 #' @param meta         Country-year panel for node attributes
 #' @param nodes        Sorted character vector of node labels
 #' @param severity_agg Severity data (year, node_a, node_b, severity);

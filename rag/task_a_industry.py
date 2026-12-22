@@ -94,7 +94,7 @@ def _parse_title_product(title: str) -> str:
 # ── Helpers ───────────────────────────────────────────────────
 
 def _load_case_metadata() -> pd.DataFrame:
-    """Load case metadata from wto_cases_v2.csv, limited to cases with documents."""
+    """Load case metadata from reference/wto_cases_v2.csv, limited to cases with documents."""
     df = pd.read_csv(CASES_CSV_PATH, encoding="utf-8")
     df = df.rename(columns={
         "case": "case_id",

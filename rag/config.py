@@ -44,8 +44,8 @@ CHROMA_COLLECTION_NAME = "wto_child_chunks"
 # ── Data paths ────────────────────────────────────────────────
 JSONL_PATH = str(PROJECT_ROOT / "data" / "WTO" / "wto_documents_full.jsonl")
 LABELED_JSONL_PATH = str(PROJECT_ROOT / "data" / "WTO" / "wto_documents_labeled.jsonl")
-CASES_CSV_PATH = str(PROJECT_ROOT / "data" / "wto_cases_v2.csv")
-HS_MAPPING_PATH = str(PROJECT_ROOT / "data" / "hs_section_mapping.json")
+CASES_CSV_PATH = str(PROJECT_ROOT / "data" / "reference/wto_cases_v2.csv")
+HS_MAPPING_PATH = str(PROJECT_ROOT / "data" / "reference/hs_section_mapping.json")
 OUTPUT_DIR = str(PROJECT_ROOT / "data" / "output")
 
 # ── Chunking params (must match ingest.py values) ────────────

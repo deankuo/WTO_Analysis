@@ -8,16 +8,16 @@
 ## Table of Contents
 
 1. [Panel Data](#1-panel-data)
-   - [1.1 Country-Year Panel: `country_meta_1995_2024.csv`](#11-country-year-panel-country_meta_1995_2024csv)
-   - [1.2 WTO Participation Panel: `wto_panel_1995_2024.csv`](#12-wto-participation-panel-wto_panel_1995_2024csv)
-   - [1.3 WTO Membership List: `wto_mem_list.csv`](#13-wto-membership-list-wto_mem_listcsv)
+   - [1.1 Country-Year Panel: `final/country_meta_1995_2024.csv`](#11-country-year-panel-country_meta_1995_2024csv)
+   - [1.2 WTO Participation Panel: `reference/wto_panel_1995_2024.csv`](#12-wto-participation-panel-wto_panel_1995_2024csv)
+   - [1.3 WTO Membership List: `reference/wto_mem_list.csv`](#13-wto-membership-list-wto_mem_listcsv)
 2. [Dyadic Data](#2-dyadic-data)
-   - [2.1 WTO Dispute Dyads: `wto_dyadic_v2.csv`](#21-wto-dispute-dyads-wto_dyadic_v2csv)
-   - [2.2 Bilateral Trade (WTO-filtered): `bilateral_trade_wto.csv`](#22-bilateral-trade-wto-filtered-bilateral_trade_wtocsv)
-   - [2.3 Bilateral Trade by Section (WTO-filtered): `bilateral_trade_section_wto.csv`](#23-bilateral-trade-by-section-wto-filtered-bilateral_trade_section_wtocsv)
-   - [2.4 DESTA Trade Agreement Panel: `desta_panel_1995_2025.csv`](#24-desta-trade-agreement-panel-desta_panel_1995_2025csv)
+   - [2.1 WTO Dispute Dyads: `interim/wto_dyadic_v2.csv`](#21-wto-dispute-dyads-wto_dyadic_v2csv)
+   - [2.2 Bilateral Trade (WTO-filtered): `interim/bilateral_trade_wto.csv`](#22-bilateral-trade-wto-filtered-bilateral_trade_wtocsv)
+   - [2.3 Bilateral Trade by Section (WTO-filtered): `final/bilateral_trade_section_wto.csv`](#23-bilateral-trade-by-section-wto-filtered-bilateral_trade_section_wtocsv)
+   - [2.4 DESTA Trade Agreement Panel: `interim/desta_panel_1995_2025.csv`](#24-desta-trade-agreement-panel-desta_panel_1995_2025csv)
 3. [WTO Case Data](#3-wto-case-data)
-   - [3.1 Case Dataset: `wto_cases_v2.csv`](#31-case-dataset-wto_cases_v2csv)
+   - [3.1 Case Dataset: `reference/wto_cases_v2.csv`](#31-case-dataset-wto_cases_v2csv)
    - [3.2 RAG Pipeline Outputs (`data/output/`)](#32-rag-pipeline-outputs-dataoutput)
    - [3.3 WTO Dispute Analysis Results](#33-wto-dispute-analysis-results)
 4. [Systematic Missing Data](#4-systematic-missing-data)
@@ -35,16 +35,16 @@
    - [5.7 EU Disaggregation Rules for ERGM Datasets](#57-eu-disaggregation-rules-for-ergm-datasets)
 6. [Reference Files](#6-reference-files)
 7. [ERGM Analysis Datasets](#7-ergm-analysis-datasets)
-   - [7.1 `wto_cases_enriched.csv`](#71-wto_cases_enrichedcsv)
-   - [7.2 `wto_dyadic_enriched.csv`](#72-wto_dyadic_enrichedcsv)
-   - [7.3 `ergm_dyad_year_eun.csv`](#73-ergm_dyad_year_euncsv)
-   - [7.4 `ergm_dyad_year_eu_disagg.csv`](#74-ergm_dyad_year_eu_disaggcsv)
+   - [7.1 `final/wto_cases_enriched.csv`](#71-wto_cases_enrichedcsv)
+   - [7.2 `final/wto_dyadic_enriched.csv`](#72-wto_dyadic_enrichedcsv)
+   - [7.3 `final/ergm_dyad_year_eun.csv`](#73-ergm_dyad_year_euncsv)
+   - [7.4 `final/ergm_dyad_year_eu_disagg.csv`](#74-ergm_dyad_year_eu_disaggcsv)
 
 ---
 
 ## 1. Panel Data
 
-### 1.1 Country-Year Panel: `country_meta_1995_2024.csv`
+### 1.1 Country-Year Panel: `final/country_meta_1995_2024.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -77,7 +77,7 @@ The dataset integrates seven major data sources into a balanced country-year pan
 
 #### B. WTO Membership & Participation
 
-**Source:** WTO official membership records and `wto_cases_v2.csv` dispute data (644 cases DS1–DS644, 1995–2024).
+**Source:** WTO official membership records and `reference/wto_cases_v2.csv` dispute data (644 cases DS1–DS644, 1995–2024).
 
 | Variable | Definition | Unit / Range |
 |----------|-----------|--------------|
@@ -238,7 +238,7 @@ WGI interpolation: 1995 backfilled from 1996; 1997, 1999, 2001 linearly interpol
 
 ---
 
-### 1.2 WTO Participation Panel: `wto_panel_1995_2024.csv`
+### 1.2 WTO Participation Panel: `reference/wto_panel_1995_2024.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -246,11 +246,11 @@ WGI interpolation: 1995 backfilled from 1996; 1997, 1999, 2001 linearly interpol
 | Rows | 5,880 |
 | Columns | 18 |
 
-The WTO-specific subset of `country_meta_1995_2024.csv`. Contains only identifiers (`country`, `iso3c`, `ccode`, `stateabb`, `un_country_name`, `year`), WTO participation variables (`wto_member`, `wto_accession_year`, `complainant`, `respondent`, `third_party`, `wto_participant`, `cum_complainant`, `cum_respondent`, `cum_third_party`), and EU/Eurozone membership (`eu_member`, `euro_join_year`, `euro_member`).
+The WTO-specific subset of `final/country_meta_1995_2024.csv`. Contains only identifiers (`country`, `iso3c`, `ccode`, `stateabb`, `un_country_name`, `year`), WTO participation variables (`wto_member`, `wto_accession_year`, `complainant`, `respondent`, `third_party`, `wto_participant`, `cum_complainant`, `cum_respondent`, `cum_third_party`), and EU/Eurozone membership (`eu_member`, `euro_join_year`, `euro_member`).
 
 ---
 
-### 1.3 WTO Membership List: `wto_mem_list.csv`
+### 1.3 WTO Membership List: `reference/wto_mem_list.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -269,7 +269,7 @@ The WTO-specific subset of `country_meta_1995_2024.csv`. Contains only identifie
 
 ## 2. Dyadic Data
 
-### 2.1 WTO Dispute Dyads: `wto_dyadic_v2.csv`
+### 2.1 WTO Dispute Dyads: `interim/wto_dyadic_v2.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -285,16 +285,16 @@ Each row represents a directed country-pair relationship within a specific WTO d
 | `case` | WTO case number (DS1–DS644, string format "DS{N}") |
 | `country1` | First country in the dyad |
 | `country2` | Second country in the dyad |
-| `relationship` | `complainant-respondent` (684), `complainant-third_party` (3,946), or `third_party-respondent` (3,743) |
+| `relationship` | `complainant-respondent` (687), `complainant-third_party` (3,780), or `third_party-respondent` (3,687). Duplicate pairs and self-pairs are removed |
 | `iso3_1`, `iso3_2` | ISO3 codes for each country |
 | `ccode1`, `ccode2` | COW codes for each country |
-| Remaining 28 columns | Full case metadata inherited from `wto_cases_v2.csv` (title, short_title, summary, all procedural dates, `dispute_stage`, `product`) |
+| Remaining 28 columns | Full case metadata inherited from `reference/wto_cases_v2.csv` (title, short_title, summary, all procedural dates, `dispute_stage`, `product`) |
 
 **EU handling note**: 395 cases have EUN-only; 37 cases list both EUN and individual member states (e.g., DS316 lists USA vs EUN, FRA, DEU, ESP, GBR separately); 30 early cases list individual EU member states without EUN (e.g., DS37: USA vs PRT). See Section 5.7 for EU disaggregation rules.
 
 ---
 
-### 2.2 Bilateral Trade (WTO-filtered): `bilateral_trade_wto.csv`
+### 2.2 Bilateral Trade (WTO-filtered): `interim/bilateral_trade_wto.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -328,7 +328,7 @@ Uses **dual EU representation**: individual EU member states retain their own tr
 
 > **Import data omitted by design:** Import-side columns are not stored because they are redundant — the import flow from j to i equals the export flow in the reverse row (j, i). Reconstruct if needed by joining on the reverse direction.
 
-> **`trade_dependence`:** Can exceed 1 for small open economies (e.g., ship-registration economies). `NaN` for entities without GDP in the panel (2.4%).
+> **`trade_dependence`:** Can exceed 1 for small open economies (e.g., ship-registration economies). `NaN` for entities without GDP in the panel (0.3%); EUN, Hong Kong and Macao are filled.
 
 #### ATOP Alliance Variables
 
@@ -364,11 +364,11 @@ Uses **dual EU representation**: individual EU member states retain their own tr
 | `enforce` | Dispute settlement mechanism strength (raw) | Continuous |
 | `enforce01` | Standardized DSM strength index | Continuous; 0–6 |
 
-> **DESTA is undirected.** The pipeline merges both directions to ensure CHN→AUS gets the same values as AUS→CHN. Has agreement: 205,130 (37.6%). No agreement: 340,203 (62.4%).
+> **DESTA is undirected.** The pipeline merges both directions to ensure CHN→AUS gets the same values as AUS→CHN. Has agreement (`label=1`, any DESTA treaty signed by that year): 237,131 (43.5%). No agreement: 308,202 (56.5%). Accession treaties inherit the depth indices of their base treaty; 2,245 `label=1` rows have no depth index (treaties DESTA did not code).
 
 ---
 
-### 2.3 Bilateral Trade by Section (WTO-filtered): `bilateral_trade_section_wto.csv`
+### 2.3 Bilateral Trade by Section (WTO-filtered): `final/bilateral_trade_section_wto.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -401,7 +401,7 @@ Section-level breakdown of bilateral trade, WTO-filtered. No ATOP/DESTA columns 
 
 ---
 
-### 2.4 DESTA Trade Agreement Panel: `desta_panel_1995_2025.csv`
+### 2.4 DESTA Trade Agreement Panel: `interim/desta_panel_1995_2025.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -410,19 +410,19 @@ Section-level breakdown of bilateral trade, WTO-filtered. No ATOP/DESTA columns 
 | Columns | 21 |
 | Years | 1995–2025 |
 | Unique dyads | 7,581 |
-| Script | `build_dyadic_datasets.py` |
+| Script | `build_desta_panel.py` |
 
 | Variable | Definition |
 |----------|-----------|
 | `country1`, `country2` | Country names (alphabetically sorted) |
 | `year` | Calendar year |
-| `label` | Trade agreement in force (0/1). Has agreement: 167,521; No agreement: 67,490 |
+| `label` | 1 from the signature year of the pair's first DESTA treaty onward (any treaty type; no entry-into-force or termination dates). Has agreement: 196,086; No agreement: 38,925 |
 | `iso3_1`, `iso3_2` | ISO3 codes (mapped from ISO 3166-1 numeric via `country_converter`) |
 | `baci_code1`, `baci_code2` | ISO 3166-1 numeric codes (from original DESTA data) |
 | `ccode1`, `ccode2` | COW numeric codes |
 | `number`, `base_treaty`, `name` | DESTA agreement identifiers |
 | `entry_type`, `typememb` | Agreement membership type |
-| `depth_index`, `depth_rasch` | Depth measures |
+| `depth_index`, `depth_rasch` | Depth measures. Accessions inherit their base treaty's indices; 2,133 `label=1` rows remain without an index |
 | `flexrigid`, `flexescape` | Flexibility provisions |
 | `enforce`, `enforce01` | Dispute settlement strength |
 
@@ -432,7 +432,7 @@ Section-level breakdown of bilateral trade, WTO-filtered. No ATOP/DESTA columns 
 
 ## 3. WTO Case Data
 
-### 3.1 Case Dataset: `wto_cases_v2.csv`
+### 3.1 Case Dataset: `reference/wto_cases_v2.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -527,7 +527,7 @@ All files cover DS1–DS626 (626 cases with PDF documents). Cases DS627–DS644 
 |----------|-----------|
 | `case_id` | Integer case number |
 | `case_title` | Case title |
-| `product` | Product from `wto_cases_v2.csv` (ground truth) |
+| `product` | Product from `reference/wto_cases_v2.csv` (ground truth) |
 | `title_hs_sections` | HS sections from product/title (pipe-separated integers 1–21) |
 | `title_case_type` | Case type from title: `product` or `policy` |
 | `hs_sections` | HS sections from RAG + LLM classification (pipe-separated integers 1–21) |
@@ -542,7 +542,7 @@ All files cover DS1–DS626 (626 cases with PDF documents). Cases DS627–DS644 
 
 | Attribute | Value |
 |-----------|-------|
-| Rows | 3,003 |
+| Rows | 2,957 |
 | Columns | 5 |
 | Primary key | `(case_id, hs_section)` |
 
@@ -603,9 +603,9 @@ Annual cumulative network metrics (conflict-weighted dispute graph):
 
 | Metric | Value |
 |--------|-------|
-| Total PDFs processed | 9,417 (63 pre-split PDFs manually combined) |
-| Successfully classified | 9,414 (99.97%) |
-| Manual review required | 3 files (non-English cross-references: `293-19.pdf`) |
+| Total PDFs processed | 9,414 (63 pre-split PDFs manually combined) |
+| Successfully classified | 9,414 (100%) |
+| Manual review required | 0 files |
 | Document types | 42 types |
 | Date coverage | ~90% (multilingual extraction + multi-part inheritance) |
 | Third-party joinings detected | 1,036 entries |
@@ -614,7 +614,7 @@ Annual cumulative network metrics (conflict-weighted dispute graph):
 
 ## 4. Systematic Missing Data
 
-### 4.1 Panel Dataset (`country_meta_1995_2024.csv`)
+### 4.1 Panel Dataset (`final/country_meta_1995_2024.csv`)
 
 **Overall missing data by variable group:**
 
@@ -622,15 +622,15 @@ Annual cumulative network metrics (conflict-weighted dispute graph):
 |----------------|-----------|--------|
 | `wto_accession_year` | 15.3% | Non-WTO members |
 | `euro_join_year` | 89.8% | Non-Euro countries |
-| `idealpointfp` | 4.1% | Non-UN members/observers |
-| `idealpointall` / `idealpointlegacy` | 7.4% | Same + broader vote gaps |
+| `idealpointfp` | 3.6% | Non-UN members/observers |
+| `idealpointall` / `idealpointlegacy` | 6.9% / 7.4% | Same + broader vote gaps |
 | `COWcode` / V-Dem indices | 12.6% | Entities outside COW/V-Dem |
 | `v2eltype_*` | 74.7% | `NaN` in non-election years (by design) |
-| `gdp`, `gdppc` | 4.4% | Non-reporting states |
-| `trade`, `exp_share`, `imp_share` | 18.1% | Small/conflict states |
-| `unemployment_rate` | 42.8% | Many developing countries don't report |
+| `gdp`, `gdppc` | 2.8% | Non-reporting states |
+| `trade`, `exp_share`, `imp_share` | 17.1% | Small/conflict states |
+| `unemployment_rate` | 41.3% | Many developing countries don't report |
 | `cinc` / NMC variables | 28.7% | NMC v6.0 ends 2016 (all countries `NaN` 2017–2024) |
-| WGI (`voice`, `stability`, etc.) | 5.6–8.6% | Small/non-covered states |
+| WGI (`voice`, `stability`, etc.) | 4.1–7.0% | Small/non-covered states |
 
 **Countries systematically missing from each source:**
 
@@ -646,21 +646,21 @@ Annual cumulative network metrics (conflict-weighted dispute graph):
 
 ---
 
-### 4.2 Bilateral Trade Dataset (`bilateral_trade_wto.csv`)
+### 4.2 Bilateral Trade Dataset (`interim/bilateral_trade_wto.csv`)
 
 | Variable | Missing % | Reason |
 |----------|-----------|--------|
-| `trade_dependence` | 2.4% | Entities without GDP in panel (e.g., EUN, territories) |
+| `trade_dependence` | 0.3% | Entities without GDP in panel (territories, non-reporting states) |
 | `number`, `base_treaty`, `name`, `entry_type`, `typememb` | 56.5% | Dyads with no DESTA trade agreement (label=0) |
-| `depth_index`, `depth_rasch`, `flexrigid`, `flexescape`, `enforce`, `enforce01` | 62.4% | No agreement (label=0) or agreement exists but no depth coding |
+| `depth_index`, `depth_rasch`, `flexrigid`, `flexescape`, `enforce`, `enforce01` | 56.9% | No agreement (label=0, 56.5%) or treaty without depth coding (0.4%) |
 
 > All other variables (trade, ATOP) have 0% missing after WTO membership filtering.
 
-> **EUN DESTA note:** All 3,754 EUN rows in this file have `label=0`. This is a data artifact — DESTA records EU trade agreements through individual member states (e.g., EU-Korea FTA appears as DEU→KOR). The ERGM pipeline fixes this post-hoc; `bilateral_trade_wto.csv` itself is not modified.
+> **EUN DESTA note:** All 7,508 EUN rows in this file (3,754 per direction) have `label=0`. This is a data artifact — DESTA records EU trade agreements through individual member states (e.g., EU-Korea FTA appears as DEU→KOR). The ERGM pipeline fixes this post-hoc; `interim/bilateral_trade_wto.csv` itself is not modified.
 
 ---
 
-### 4.3 Bilateral Trade Section Dataset (`bilateral_trade_section_wto.csv`)
+### 4.3 Bilateral Trade Section Dataset (`final/bilateral_trade_section_wto.csv`)
 
 No missing values in any column.
 
@@ -668,7 +668,7 @@ No missing values in any column.
 
 ### 4.4 ERGM Datasets
 
-Systematic missing data in `ergm_dyad_year_eun.csv` and `ergm_dyad_year_eu_disagg.csv`:
+Systematic missing data in `final/ergm_dyad_year_eun.csv` and `final/ergm_dyad_year_eu_disagg.csv`:
 
 | Variable Group | Affected Rows / % | Reason |
 |----------------|-------------------|--------|
@@ -677,7 +677,7 @@ Systematic missing data in `ergm_dyad_year_eun.csv` and `ergm_dyad_year_eu_disag
 | **V-Dem** `v2x_polyarchy_*`, `v2x_libdem_*`, `v2x_regime_*` | EU, HK, MAC, micro-states: all years NaN | Outside V-Dem coverage |
 | **CINC** `cinc_*` | All countries 2017–2024: NaN | NMC v6.0 ends 2016 |
 | **WGI** `voice_*`, `stability_*`, etc. | EUN before aggregation; North Korea; very small states | Not covered by WGI |
-| **WDI** `gdppc_*`, `log_gdppc_*`, `pop_*` | ~4.4% NaN | Non-reporting states (North Korea, Syria, Somalia); EUN filled by member-state aggregation |
+| **WDI** `gdppc_*`, `log_gdppc_*`, `pop_*` | ~2.8% NaN in `country_meta` | Non-reporting states (North Korea, Syria, Somalia); EUN filled by member-state aggregation; Hong Kong and Macao now filled from WDI |
 | **Severity** `severity_max`, `severity_avg`, `dyadic_severity_*` | DS627–DS644 (18 cases): NaN | No PDF documents; RAG pipeline covers DS1–DS626 only |
 | **TP-R severity** (`dyadic_severity` = 0.5) | All `third_party-respondent` rows | Placeholder pending third-party scoring completion |
 | **Disputed sector trade** `disputed_trade_*` | Rows without disputes: NaN (by design) | Only populated for has_dispute=1 rows |
@@ -707,11 +707,11 @@ WGI surveys were not conducted annually before 2002:
 
 ### 5.3 WTO Participation Variables
 
-- `complainant`, `respondent`, `third_party` are binary indicators constructed from `wto_cases_v2.csv` (644 cases DS1–DS644): 1 if the country participated in at least one dispute of that type in that year, 0 otherwise.
-- `cum_complainant`, `cum_respondent`, `cum_third_party` count the **cumulative number of distinct cases** (not years-with-activity) from 1995 through year t inclusive. If a country filed 3 cases in one year, the cumulative count rises by 3 that year. Computed from `wto_dyadic_v2.csv` using `nunique(case_id)` per (country, year, role) before cumsum. Updated March 2026.
+- `complainant`, `respondent`, `third_party` are binary indicators constructed from `reference/wto_cases_v2.csv` (644 cases DS1–DS644): 1 if the country participated in at least one dispute of that type in that year, 0 otherwise.
+- `cum_complainant`, `cum_respondent`, `cum_third_party` count the **cumulative number of distinct cases** (not years-with-activity) from 1995 through year t inclusive. If a country filed 3 cases in one year, the cumulative count rises by 3 that year. Computed from `interim/wto_dyadic_v2.csv` using `nunique(case_id)` per (country, year, role) before cumsum. Updated March 2026.
 - The EU is treated as a single litigation actor (`EUN`). Individual EU member states may also appear separately in early cases (see Section 5.7).
 - **EUN participation data:** EUN's `complainant`, `respondent`, `cum_*` etc. are sourced directly from its own rows in `country_meta` (which correctly record EU's collective WTO filings under "European Communities"/"European Union"), not aggregated from individual member states. EUN's `eu_member`, `euro_join_year`, `euro_member` are hard-overridden to 1, 1999, and `(year≥1999)` respectively at the ERGM build step (not in the CSV, where EUN has no meaningful EU-membership-of-itself value).
-- **ERGM note:** For the ERGM datasets, annual activity counts (`n_complainant_t`, `n_respondent_t`, `n_tp_t`) are computed directly from `wto_dyadic_v2.csv` and merged alongside the cumulative `cum_*` variables. The annual counts capture how many distinct cases a country was involved in that specific year.
+- **ERGM note:** For the ERGM datasets, annual activity counts (`n_complainant_t`, `n_respondent_t`, `n_tp_t`) are computed directly from `interim/wto_dyadic_v2.csv` and merged alongside the cumulative `cum_*` variables. The annual counts capture how many distinct cases a country was involved in that specific year.
 
 ### 5.4 V-Dem Election Variables
 
@@ -721,16 +721,16 @@ WGI surveys were not conducted annually before 2002:
 ### 5.5 Bilateral Trade Pipeline
 
 ```
-BACI HS92 raw data → build_baci_trade.py → bilateral_trade_aggregate.csv (882,643 rows)
-                                          → bilateral_trade_by_section.csv (8.9M rows)
+BACI HS92 raw data → build_baci_trade.py → interim/bilateral_trade_aggregate.csv (882,643 rows)
+                                          → interim/bilateral_trade_by_section.csv (8.9M rows)
                                               ↓
                       build_dyadic_datasets.py:
                         + ATOP 5.1 alliances (forward-filled 2019–2024)
                         + DESTA trade agreements (both merge directions)
                         + WTO membership filter (time-varying)
                                               ↓
-                      bilateral_trade_wto.csv (545,333 rows)
-                      bilateral_trade_section_wto.csv (6,374,486 rows)
+                      interim/bilateral_trade_wto.csv (545,333 rows)
+                      final/bilateral_trade_section_wto.csv (6,374,486 rows)
 ```
 
 **WTO membership filter:** Removes rows where either exporter or importer was not yet a WTO member in the given year. Reduces aggregate from 882,643 to 545,333 rows (–38.2%) and section-level from 8,880,578 to 6,374,486 rows (–28.2%).
@@ -748,31 +748,31 @@ BACI HS92 raw data → build_baci_trade.py → bilateral_trade_aggregate.csv (88
 
 Belgium-Luxembourg: BACI reports as a single unit (code 58) until 1998, mapped to Belgium.
 
-**EUN DESTA data gap:** DESTA records EU trade agreements through individual member state pairs (e.g., the EU-Korea FTA appears as DEU→KOR "EC Korea"). As a result, all EUN rows in `bilateral_trade_wto.csv` have `label=0`. The ERGM pipeline (`build_ergm_data.py`) fixes this by propagating `label=1` to EUN rows whenever any EU member state has a trade agreement with the partner country in that year. The fix is applied in `ergm_dyad_year_eun.csv` and `ergm_dyad_year_eu_disagg.csv` only; `bilateral_trade_wto.csv` itself is unchanged.
+**EUN DESTA data gap:** DESTA records EU trade agreements through individual member state pairs (e.g., the EU-Korea FTA appears as DEU→KOR "EC Korea"). As a result, all EUN rows in `interim/bilateral_trade_wto.csv` have `label=0`. The ERGM pipeline (`build_ergm_data.py`) fixes this by propagating `label=1` to EUN rows whenever any EU member state has a trade agreement with the partner country in that year. The fix is applied in `final/ergm_dyad_year_eun.csv` and `final/ergm_dyad_year_eu_disagg.csv` only; `interim/bilateral_trade_wto.csv` itself is unchanged.
 
 **EUN ATOP data:** EUN has `atopally=0` for all rows. This is correct — the European Union as a collective entity is not an ATOP signatory. Individual EU member states (e.g., DEU, FRA) have their own ATOP entries (primarily NATO membership).
 
-**EUN node attributes:** EUN has NaN for all economic (WDI), political (V-Dem, UN Voting, WGI), and military (NMC) variables in `country_meta_1995_2024.csv`. Only WTO participation variables (`wto_member`, `cum_*`) are populated. The ERGM pipeline aggregates EUN attributes from individual EU member states: sum for `pop`; GDP-weighted average for all other numeric variables.
+**EUN node attributes:** EUN has NaN for all economic (WDI), political (V-Dem, UN Voting, WGI), and military (NMC) variables in `final/country_meta_1995_2024.csv`. Only WTO participation variables (`wto_member`, `cum_*`) are populated. The ERGM pipeline aggregates EUN attributes from individual EU member states: sum for `pop`; GDP-weighted average for all other numeric variables.
 
 ---
 
 ### 5.7 EU Disaggregation Rules for ERGM Datasets
 
-Three categories of EU involvement in `wto_dyadic_v2.csv` require different handling in `ergm_dyad_year_eu_disagg.csv`:
+Three categories of EU involvement in `interim/wto_dyadic_v2.csv` require different handling in `final/ergm_dyad_year_eu_disagg.csv`:
 
 | Category | Count | Example | Rule |
 |----------|-------|---------|------|
-| **EUN-only** — only EUN is listed as party | 395 cases | DS2 (USA vs EUN) | Expand EUN → all individual EU member states in that year from `eu_membership_1995_2024.csv`. Dispute flags propagated to each member's bilateral_trade_wto row. |
+| **EUN-only** — only EUN is listed as party | 395 cases | DS2 (USA vs EUN) | Expand EUN → all individual EU member states in that year from `reference/eu_membership_1995_2024.csv`. Dispute flags propagated to each member's bilateral_trade_wto row. |
 | **Mixed** — both EUN and individual EU members listed | 37 cases | DS316 (Airbus: USA vs EUN, FRA, DEU, ESP, GBR) | Drop EUN rows; keep individual member rows. They are already present and correctly populated. |
 | **Individual-EU-only** — individual EU members listed, no EUN | 30 cases | DS37 (USA vs PRT) | Keep as-is. These reflect early WTO practice before EU was consistently a single actor. |
 
-> **Interpretation note:** EU disaggregation is a robustness check. The primary analysis should use `ergm_dyad_year_eun.csv` (EUN as unitary actor), which reflects how WTO disputes are actually filed.
+> **Interpretation note:** EU disaggregation is a robustness check. The primary analysis should use `final/ergm_dyad_year_eun.csv` (EUN as unitary actor), which reflects how WTO disputes are actually filed.
 
 ---
 
 ## 6. Reference Files
 
-### 6.1 BACI Code Mapping: `baci_to_iso3_mapping.csv`
+### 6.1 BACI Code Mapping: `reference/baci_to_iso3_mapping.csv`
 
 | Variable | Definition |
 |----------|-----------|
@@ -781,7 +781,7 @@ Three categories of EU involvement in `wto_dyadic_v2.csv` require different hand
 | `ccode` | COW numeric code |
 | `country_name` | Country name from BACI metadata |
 
-### 6.2 EU Membership Panel: `eu_membership_1995_2024.csv`
+### 6.2 EU Membership Panel: `reference/eu_membership_1995_2024.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -809,7 +809,7 @@ Harmonized version of case data with standardized country names for network anal
 
 Constructed by `src/build_ergm_data.py` and `DataConstruction.ipynb`. See README for full methodology.
 
-### 7.1 `wto_cases_enriched.csv`
+### 7.1 `final/wto_cases_enriched.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -819,7 +819,7 @@ Constructed by `src/build_ergm_data.py` and `DataConstruction.ipynb`. See README
 
 `wto_cases_v2` joined with `severity_scores_raw` and `case_hs_sections`. Adds `consultation_year`, `is_horizontal_policy`, and severity/HS columns. Cases DS627–DS644 have NaN for severity and HS columns.
 
-### 7.2 `wto_dyadic_enriched.csv`
+### 7.2 `final/wto_dyadic_enriched.csv`
 
 | Attribute | Value |
 |-----------|-------|
@@ -838,12 +838,12 @@ Constructed by `src/build_ergm_data.py` and `DataConstruction.ipynb`. See README
 | `disputed_trade_ji_t{0..3}` | Trade from country2→country1 in disputed HS sections |
 | `disputed_dep_ij_t{0..3}` | Partner sector dependence for country1 exports to country2 in disputed sections |
 
-### 7.3 `ergm_dyad_year_eun.csv`
+### 7.3 `final/ergm_dyad_year_eun.csv`
 
 | Attribute | Value |
 |-----------|-------|
 | Unit | Directed dyad-year (exporter → importer) |
-| Rows | ~545,333 |
+| Rows | 545,335 (208 columns; the 545,333 trade dyad-years plus 2 dispute dyad-years outside the trade universe) |
 | Universe | `bilateral_trade_wto` (all WTO-member pairs, 1995–2024) |
 
 Key variable groups:
@@ -864,11 +864,11 @@ Key variable groups:
 
 > **Taiwan:** NaN for `idealpointfp_*`, `idealpointall_*`, `idealpointlegacy_*` (not a UN member).
 
-> **EUN DESTA fix:** EUN rows inherit trade agreement data from member states. EUN ATOP = 0 by design (EU is not an ATOP signatory).
+> **EUN DESTA fix:** EUN rows inherit trade agreement data from the states that were EU members in that year, identically in both directions (2,887 dyad-years per direction with `label=1`, 867 with `label=0`). EUN ATOP = 0 by design (EU is not an ATOP signatory).
 
-### 7.4 `ergm_dyad_year_eu_disagg.csv`
+### 7.4 `final/ergm_dyad_year_eu_disagg.csv`
 
-EU-disaggregated robustness version. EUN dispute rows replaced by individual EU member state rows:
+EU-disaggregated robustness version (537,826 rows, 208 columns; 3,481 dispute rows, of which 3,093 propagated member-state rows have `dispute_count=0` and no `severity_avg`). EUN dispute rows replaced by individual EU member state rows:
 - **395 EUN-only cases**: expanded to individual EU member state rows present in `bilateral_trade_wto`
 - **37 mixed cases** (EUN + individual members both listed): EUN rows dropped, individual member rows kept
 - **30 individual-EU-member-only cases**: unchanged

@@ -15,7 +15,7 @@ EXPAND_EU <- TRUE   # TRUE: EU-filed disputes assigned to every EU member state 
 # ---------------------------------------------------------------------------
 # 1. Export similarity (COW codes; (A,B) and (B,A) carry the same values)
 # ---------------------------------------------------------------------------
-df <- read.csv("./data/export_similarity_1962_2020.csv")
+df <- read.csv("./data/similarity/export_similarity_1962_2020.csv")
 
 sim <- df %>%
   filter(year >= 1994, year <= 2020) %>%          # keep 1994 so 1995 has a t-1 lag
@@ -33,7 +33,7 @@ sim <- df %>%
 # ---------------------------------------------------------------------------
 # 2. WTO membership (country-year)
 # ---------------------------------------------------------------------------
-wto <- read.csv("./data/wto_panel_1995_2024.csv") %>%
+wto <- read.csv("./data/reference/wto_panel_1995_2024.csv") %>%
   filter(ccode > 0) %>%                           # drop EU aggregate (ccode = -1)
   select(ccode, year, wto_member) %>%
   distinct()
@@ -41,11 +41,11 @@ wto <- read.csv("./data/wto_panel_1995_2024.csv") %>%
 # ---------------------------------------------------------------------------
 # 3. Dispute initiation: complainant -> respondent, by consultation-request year
 # ---------------------------------------------------------------------------
-eu <- read.csv("./data/eu_membership_1995_2024.csv") %>%
+eu <- read.csv("./data/reference/eu_membership_1995_2024.csv") %>%
   filter(eu_member == 1) %>%
   select(eu_ccode = ccode, year)
 
-cr <- read.csv("./data/wto_dyadic_v2.csv", check.names = FALSE) %>%
+cr <- read.csv("./data/interim/wto_dyadic_v2.csv", check.names = FALSE) %>%
   filter(relationship == "complainant-respondent") %>%
   mutate(year = year(dmy(consultations_requested))) %>%
   select(case, ccode1, ccode2, year)
@@ -108,10 +108,10 @@ print(count(dat, both_wto, dispute))
 #   memory(stability) / delrecip         -> lag_dispute_ij / lag_dispute_ji
 # Deviation from the TERGM: cum_* counts include year-t cases, which would mechanically
 # include the DV here, so they enter at t-1.
-# ATOP / DESTA / section concentration come from ergm_dyad_year_eun.csv, whose universe is
+# ATOP / DESTA / section concentration come from final/ergm_dyad_year_eun.csv, whose universe is
 # member dyads only -> those controls are used only in members-only models.
 
-meta <- read.csv("./data/country_meta_1995_2024.csv") %>%
+meta <- read.csv("./data/final/country_meta_1995_2024.csv") %>%
   filter(ccode > 0, ccode < 900) %>%
   select(ccode, year, log_gdppc, log_pop, v2x_polyarchy, election_binary,
          idealpointfp, cum_complainant, cum_respondent) %>%
@@ -133,7 +133,7 @@ meta2 <- meta %>% select(ccode2 = ccode, year, log_gdppc_2 = log_gdppc, log_pop_
                          log_cum_resp_2 = log_cum_resp_l1)
 
 # Directed trade i -> j for all dyads (not WTO-filtered); no recorded flow = 0
-trade_all <- fread("./data/bilateral_trade_aggregate.csv",
+trade_all <- fread("./data/interim/bilateral_trade_aggregate.csv",
                    select = c("year", "exporter_ccode", "importer_ccode", "total_trade_ij"))
 trade_all <- trade_all[!is.na(exporter_ccode) & !is.na(importer_ccode),
                        .(log_trade = log1p(sum(total_trade_ij, na.rm = TRUE))),
@@ -141,7 +141,7 @@ trade_all <- trade_all[!is.na(exporter_ccode) & !is.na(importer_ccode),
                               ccode2 = as.integer(importer_ccode), year)]
 
 # Member-dyad controls from the ERGM panel (NA rules as in tergm_analysis.R section 2)
-dyad_ctrl <- fread("./data/ergm_dyad_year_eun.csv",
+dyad_ctrl <- fread("./data/final/ergm_dyad_year_eun.csv",
                    select = c("year", "exporter_ccode", "importer_ccode", "atopally", "label",
                               "trade_hhi", "max_export_conc", "max_reverse_dep"))
 dyad_ctrl <- unique(dyad_ctrl[!is.na(exporter_ccode) & !is.na(importer_ccode)],
@@ -350,12 +350,12 @@ rm(df, sim, dat_g, dat_g_mem, ident); gc()
 # 7. INDUSTRY LEVEL (HS section): directed member dyad x HS section x year, 1996-2024
 # ===========================================================================
 # sim_s = Pearson correlation of i's and j's HS6 export vectors within section s
-# (data/export_similarity_section_1995_2024.csv.gz, from src/build_section_similarity.R).
+# (data/similarity/export_similarity_section_1995_2024.csv.gz, from src/build_section_similarity.R).
 # Sample = WTO member dyads only (dyadic controls exist only for members; both_wto
 # interaction is not estimable here). Extra section-level controls: log bilateral
 # trade in section s, both directions, at t-1.
 
-sec_sim <- fread("./data/export_similarity_section_1995_2024.csv.gz",
+sec_sim <- fread("./data/similarity/export_similarity_section_1995_2024.csv.gz",
                  select = c("ccode1", "ccode2", "year", "section", "sim"))
 sec_sim <- sec_sim[!is.na(sim), .(ccode1, ccode2, section, year = year + 1L, sim_s_l1 = sim)]
 sec_sim <- rbind(sec_sim, sec_sim[, .(ccode1 = ccode2, ccode2 = ccode1, section, year, sim_s_l1)])
@@ -365,7 +365,7 @@ mem <- as.data.table(wto)[wto_member == 1, .(ccode, year)]
 sec_sim <- sec_sim[mem, on = .(ccode1 = ccode, year), nomatch = NULL]
 sec_sim <- sec_sim[mem, on = .(ccode2 = ccode, year), nomatch = NULL]
 
-sec_trade <- fread("./data/bilateral_trade_section_wto.csv",
+sec_trade <- fread("./data/final/bilateral_trade_section_wto.csv",
                    select = c("year", "exporter_ccode", "importer_ccode", "section_num",
                               "trade_value_ij_s"))
 sec_trade <- sec_trade[!is.na(exporter_ccode) & !is.na(importer_ccode),
@@ -447,7 +447,7 @@ modelsummary(
 s6 <- feols(dispute_prod ~ i(section, sim_s_l1) + log_sec_trade_ij + log_sec_trade_ji |
               dyad_year + section,
             data = sec_sim, cluster = ~dyad_id, lean = TRUE)
-hs_names <- fread("./data/BACI_HS92/hs_section_mapping_v2.csv")[, .(section = section_num,
+hs_names <- fread("./data/raw/BACI_HS92/hs_section_mapping_v2.csv")[, .(section = section_num,
                                                                     section_en)] |> unique()
 slopes <- as.data.table(coeftable(s6), keep.rownames = "term")[grepl("^section::", term)]
 slopes[, section := as.integer(sub("section::(\\d+):.*", "\\1", term))]

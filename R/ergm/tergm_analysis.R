@@ -4,7 +4,7 @@
 # Date: March 2026
 #
 # This script:
-#   1. Reads the ERGM panel dataset (ergm_dyad_year_eun.csv)
+#   1. Reads the ERGM panel dataset (final/ergm_dyad_year_eun.csv)
 #   2. Cleans missing values according to documented rules
 #   3. Constructs yearly network objects (directed, binary: C->R only)
 #   4. Attaches node & edge attributes
@@ -21,7 +21,7 @@
 # Data issues fixed vs prior version:
 #   - EUN node attrs now come directly from country_meta (imputed by
 #     src/impute_eun_meta.py); old _1-suffix extraction block removed.
-#   - atopally_t1/t2/t3 do NOT exist in ergm_dyad_year_eun.csv; removed.
+#   - atopally_t1/t2/t3 do NOT exist in final/ergm_dyad_year_eun.csv; removed.
 #   - label_t1/depth_index_t1 etc. do NOT exist; removed.
 #   - fdi (% of GDP) removed from node_impute_vars; ambiguous for EUN.
 #   - ideal_dist_cov: non-UN-member nodes (Taiwan, some micro-states) dropped
@@ -50,8 +50,8 @@ suppressPackageStartupMessages({
 # 1. READ DATA
 # ===========================================================================
 
-ergm_panel   <- read.csv("data/ergm_dyad_year_eun.csv",    stringsAsFactors = FALSE)
-country_meta <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
+ergm_panel   <- read.csv("data/final/ergm_dyad_year_eun.csv",    stringsAsFactors = FALSE)
+country_meta <- read.csv("data/final/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
 # EUN is now directly in country_meta (imputed via src/impute_eun_meta.py).
 # The following check guards against re-runs on older country_meta files.
@@ -91,7 +91,7 @@ if ("depth_index" %in% names(ergm_panel)) {
 }
 
 # --- 2c. ATOP alliance: NA -> 0 ---
-# NOTE: atopally_t1/t2/t3 are NOT pre-computed in ergm_dyad_year_eun.csv.
+# NOTE: atopally_t1/t2/t3 are NOT pre-computed in final/ergm_dyad_year_eun.csv.
 #       Only the contemporaneous atopally is available.
 # Use atopally as the variable
 atop_vars <- c("atopally")
@@ -354,7 +354,7 @@ build_net_list <- function(panel, meta, nodes, years) {
     df_yr <- panel %>% filter(year == yr)
 
     # --- Adjacency matrix (C -> R only) ---
-    # DIRECTION VERIFIED: in ergm_dyad_year_eun.csv,
+    # DIRECTION VERIFIED: in final/ergm_dyad_year_eun.csv,
     #   exporter = complainant (wto_dyadic iso3_1, the filing party)
     #   importer = respondent  (wto_dyadic iso3_2, the targeted party)
     # build_ergm_data.py line ~584:
@@ -776,7 +776,7 @@ gc()
 #   Purpose : Both political channels + democratic institution controls
 #
 # NOTE ON TIME PERIOD: Main analysis uses 1995–2024. ATOP is forward-filled
-#   through 2024 in ergm_dyad_year_eun.csv. A separate robustness check on
+#   through 2024 in final/ergm_dyad_year_eun.csv. A separate robustness check on
 #   1995–2018 (actual ATOP coverage) can be run by setting YEAR_END = 2018.
 #   Model files are named model0.rds, model1.rds, etc. (no _robust suffix).
 #
@@ -1477,7 +1477,7 @@ cat("\n",
     "   - fdi (% GDP): NOT included (ambiguous for EUN)\n",
     "6. EUN node attrs: GDP/pop/GDPPC/WGI/V-Dem/ideal points imputed\n",
     "   from GDP-weighted member-state aggregation (src/impute_eun_meta.py)\n",
-    "7. Section covariates (from bilateral_trade_section_wto.csv via build_ergm_data.py):\n",
+    "7. Section covariates (from final/bilateral_trade_section_wto.csv via build_ergm_data.py):\n",
     "   - trade_hhi: HHI of dyadic trade across HS sections (within-dyad concentration)\n",
     "     High = trade concentrated in few sectors; low = diversified\n",
     "   - max_export_conc: i's max section export share going to j across all sections\n",

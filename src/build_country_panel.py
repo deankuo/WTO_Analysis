@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
 """
-Build the country-year panel  data/country_meta_1995_2024.csv  (196 countries x 30 years).
+Build the country-year panel  data/final/country_meta_1995_2024.csv  (196 countries x 30 years).
 
 Each step is a function so that notebooks/01_country_panel.ipynb can run and inspect
 them one by one. Steps (every merge is a left join onto the 5,880-row skeleton and is
 asserted not to change the row count):
 
-  1. skeleton            country universe + EU/euro membership  <- wto_panel_1995_2024.csv
+  1. skeleton            country universe + EU/euro membership  <- reference/wto_panel_1995_2024.csv
                          (static columns only: names, codes, eu_member, euro_*)
-  2. WTO membership      wto_member, wto_accession_year         <- wto_mem_list.csv        key: iso3c
+  2. WTO membership      wto_member, wto_accession_year         <- reference/wto_mem_list.csv        key: iso3c
   3. WTO participation   complainant/respondent/third_party flags, wto_participant,
                          cum_* (cumulative number of distinct cases)
-                                                                <- wto_dyadic_v2.csv       key: iso3c, year
-  4. UN ideal points                                            <- IdealPoint.dta          key: ccode, year
-  5. V-Dem v15           democracy indices + election dummies   <- V-Dem-Core-v15.csv      key: ccode=COWcode, year
-  6. WDI / WGI           economy, governance, geography         <- WorldBank/wdi.csv       key: iso3c, year
-  7. COW NMC 6.0         cinc, milex, ...                       <- COW/NMC-60-abridged.csv key: ccode, year
+                                                                <- interim/wto_dyadic_v2.csv       key: iso3c, year
+  4. UN ideal points                                            <- raw/UN Voting/IdealPoint.dta       key: ccode, year
+  5. V-Dem v15           democracy indices + election dummies   <- raw/V-Dem/...           key: ccode=COWcode, year
+  6. WDI / WGI           economy, governance, geography         <- raw/WorldBank/wdi.csv       key: iso3c, year
+  7. COW NMC 6.0         cinc, milex, ...                       <- raw/COW/NMC-60-abridged.csv key: ccode, year
   8. EUN imputation      EU-as-one-actor rows aggregated from member states
-                                                                <- eu_membership_1995_2024.csv
+                                                                <- reference/eu_membership_1995_2024.csv
 
 Run order of the whole data pipeline: see src/build_all_data.py.
 
 Usage:
     python src/build_country_panel.py            # dry run: build, compare with file on disk
-    python src/build_country_panel.py --write    # overwrite data/country_meta_1995_2024.csv
+    python src/build_country_panel.py --write    # overwrite data/final/country_meta_1995_2024.csv
 """
 
 import argparse
@@ -38,7 +38,7 @@ from impute_eun_meta import impute_eun  # noqa: E402
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(BASE, "data")
-OUT_PATH = os.path.join(DATA, "country_meta_1995_2024.csv")
+OUT_PATH = os.path.join(DATA, "final/country_meta_1995_2024.csv")
 
 YEARS = range(1995, 2025)
 
@@ -90,7 +90,7 @@ def _left_merge(panel, other, **kw):
 # ── Step 1 ────────────────────────────────────────────────────────────────────
 def load_skeleton() -> pd.DataFrame:
     """Country-year skeleton: 196 countries x 1995-2024 with names, codes, EU/euro status."""
-    sk = pd.read_csv(p("wto_panel_1995_2024.csv"))[SKELETON_COLS].copy()
+    sk = pd.read_csv(p("reference/wto_panel_1995_2024.csv"))[SKELETON_COLS].copy()
     for country, codes in SPECIAL_CODES.items():
         mask = sk["country"] == country
         sk.loc[mask, "iso3c"] = codes["iso3c"]
@@ -104,8 +104,8 @@ def load_skeleton() -> pd.DataFrame:
 
 # ── Step 2 ────────────────────────────────────────────────────────────────────
 def add_wto_membership(panel: pd.DataFrame) -> pd.DataFrame:
-    """wto_accession_year from wto_mem_list.csv; wto_member = 1 from the accession year on."""
-    mem = pd.read_csv(p("wto_mem_list.csv"))[["iso3c", "year"]]
+    """wto_accession_year from reference/wto_mem_list.csv; wto_member = 1 from the accession year on."""
+    mem = pd.read_csv(p("reference/wto_mem_list.csv"))[["iso3c", "year"]]
     mem = mem.rename(columns={"year": "wto_accession_year"})
     assert not mem["iso3c"].duplicated().any()
     out = _left_merge(panel, mem, on="iso3c")
@@ -142,7 +142,7 @@ def annual_participation(dyadic: pd.DataFrame) -> pd.DataFrame:
 def add_wto_participation(panel: pd.DataFrame, dyadic: pd.DataFrame = None) -> pd.DataFrame:
     """Yearly role flags, ever-participated flag and cumulative distinct-case counts."""
     if dyadic is None:
-        dyadic = pd.read_csv(p("wto_dyadic_v2.csv"))
+        dyadic = pd.read_csv(p("interim/wto_dyadic_v2.csv"))
     ann = annual_participation(dyadic)
     unknown = set(ann["iso3c"]) - set(panel["iso3c"])
     assert not unknown, f"dispute participants missing from the panel: {unknown}"
@@ -166,7 +166,7 @@ def add_wto_participation(panel: pd.DataFrame, dyadic: pd.DataFrame = None) -> p
 # ── Step 4 ────────────────────────────────────────────────────────────────────
 def add_ideal_points(panel: pd.DataFrame) -> pd.DataFrame:
     """UN General Assembly ideal points (Bailey, Strezhnev & Voeten). Key: COW ccode + year."""
-    un = pd.read_stata(p("IdealPoint.dta")).drop(columns=["countryname", "iso3c"])
+    un = pd.read_stata(p("raw", "UN Voting", "IdealPoint.dta")).drop(columns=["countryname", "iso3c"])
     un = un[un["year"].isin(YEARS)]
     assert not un.duplicated(["ccode", "year"]).any()
     return _left_merge(panel, un, on=["ccode", "year"])
@@ -175,7 +175,7 @@ def add_ideal_points(panel: pd.DataFrame) -> pd.DataFrame:
 # ── Step 5 ────────────────────────────────────────────────────────────────────
 def add_vdem(panel: pd.DataFrame) -> pd.DataFrame:
     """V-Dem v15 indices and national election dummies. Key: ccode = COWcode, year."""
-    vdem = pd.read_csv(p("V-Dem", "V-Dem-Core-v15.csv"), usecols=VDEM_COLS, low_memory=False)
+    vdem = pd.read_csv(p("raw", "V-Dem", "V-Dem-Core-v15.csv"), usecols=VDEM_COLS, low_memory=False)
     vdem = vdem[vdem["year"].isin(YEARS) & vdem["COWcode"].notna()].copy()
     # lower-house legislative election (rounds 1/2), presidential election (rounds 1/2)
     vdem["is_leg_elec"] = vdem[["v2eltype_0", "v2eltype_1"]].max(axis=1).fillna(0).astype(int)
@@ -188,7 +188,7 @@ def add_vdem(panel: pd.DataFrame) -> pd.DataFrame:
 # ── Step 6 ────────────────────────────────────────────────────────────────────
 def add_wdi(panel: pd.DataFrame) -> pd.DataFrame:
     """World Bank WDI + WGI (built by R/data_processing/data.Rmd). Key: iso3c + year."""
-    wdi = pd.read_csv(p("WorldBank", "wdi.csv")).drop(columns=["country"])
+    wdi = pd.read_csv(p("raw", "WorldBank", "wdi.csv")).drop(columns=["country"])
     assert not wdi.duplicated(["iso3c", "year"]).any()
     # data.Rmd entered Taiwan's coordinates the wrong way round (latitude 120.96).
     swapped = wdi["latitude"].abs() > 90
@@ -199,7 +199,7 @@ def add_wdi(panel: pd.DataFrame) -> pd.DataFrame:
 # ── Step 7 ────────────────────────────────────────────────────────────────────
 def add_nmc(panel: pd.DataFrame) -> pd.DataFrame:
     """COW National Material Capabilities 6.0 (ends 2016). Key: ccode + year."""
-    nmc = pd.read_csv(p("COW", "NMC-60-abridged.csv"))[NMC_COLS]
+    nmc = pd.read_csv(p("raw", "COW", "NMC-60-abridged.csv"))[NMC_COLS]
     nmc = nmc[nmc["year"] >= 1995]
     assert not nmc.duplicated(["ccode", "year"]).any()
     return _left_merge(panel, nmc, on=["ccode", "year"])
@@ -208,7 +208,7 @@ def add_nmc(panel: pd.DataFrame) -> pd.DataFrame:
 # ── Step 8 ────────────────────────────────────────────────────────────────────
 def add_eun(panel: pd.DataFrame) -> pd.DataFrame:
     """Fill the EUN rows from member states (see impute_eun_meta.py for the rules)."""
-    eu_mem = pd.read_csv(p("eu_membership_1995_2024.csv"))
+    eu_mem = pd.read_csv(p("reference/eu_membership_1995_2024.csv"))
     return impute_eun(panel, eu_mem)
 
 

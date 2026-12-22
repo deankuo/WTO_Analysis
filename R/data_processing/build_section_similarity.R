@@ -6,14 +6,14 @@
 # (e.g. 2010 USA-FRA 0.646 vs 0.612, CHN-JPN 0.251 vs 0.246); sim_all is the
 # all-products version for comparison.
 #
-# Output: data/export_similarity_section_1995_2024.csv.gz
+# Output: data/similarity/export_similarity_section_1995_2024.csv.gz
 #   undirected (ccode1 < ccode2), one row per pair x section x year
 library(data.table)
 
-BACI_DIR <- "./data/BACI_HS92"
-OUT      <- "./data/export_similarity_section_1995_2024.csv.gz"
+BACI_DIR <- "./data/raw/BACI_HS92"
+OUT      <- "./data/similarity/export_similarity_section_1995_2024.csv.gz"
 
-codes <- fread("./data/baci_to_iso3_mapping.csv")[!is.na(ccode), .(i = baci_code, ccode = as.integer(ccode))]
+codes <- fread("./data/reference/baci_to_iso3_mapping.csv")[!is.na(ccode), .(i = baci_code, ccode = as.integer(ccode))]
 hs    <- fread(file.path(BACI_DIR, "hs_section_mapping_v2.csv"),
                colClasses = list(character = "hs2"))[, .(hs2, section = section_num)]
 

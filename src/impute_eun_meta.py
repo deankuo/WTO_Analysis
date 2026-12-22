@@ -1,7 +1,7 @@
 """
 impute_eun_meta.py
 ==================
-Imputes EUN (EU as unitary actor) rows in country_meta_1995_2024.csv.
+Imputes EUN (EU as unitary actor) rows in final/country_meta_1995_2024.csv.
 
 Aggregation rules per year t (members where eu_member==1 in year t):
   gdp           : sum of member GDPs
@@ -179,11 +179,11 @@ def verify(original: pd.DataFrame, updated: pd.DataFrame) -> None:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true",
-                        help="Write imputed values back to country_meta_1995_2024.csv")
+                        help="Write imputed values back to final/country_meta_1995_2024.csv")
     args = parser.parse_args()
 
-    meta_path   = os.path.join(DATA, "country_meta_1995_2024.csv")
-    eu_mem_path = os.path.join(DATA, "eu_membership_1995_2024.csv")
+    meta_path   = os.path.join(DATA, "final/country_meta_1995_2024.csv")
+    eu_mem_path = os.path.join(DATA, "reference/eu_membership_1995_2024.csv")
 
     print(f"Loading {meta_path} ...")
     meta   = pd.read_csv(meta_path)

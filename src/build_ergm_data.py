@@ -5,10 +5,10 @@ Constructs ERGM-ready datasets from WTO dispute and trade data.
 
 Outputs
 -------
-data/wto_cases_enriched.csv         644 rows — case-level: severity + HS + year
-data/wto_dyadic_enriched.csv        8,154 rows — case-dyad: severity by role + sector trade
-data/ergm_dyad_year_eun.csv         ~545k rows — directed dyad-year, EU as EUN
-data/ergm_dyad_year_eu_disagg.csv   EU disputes disaggregated to individual member states
+data/final/wto_cases_enriched.csv         644 rows — case-level: severity + HS + year
+data/final/wto_dyadic_enriched.csv        8,154 rows — case-dyad: severity by role + sector trade
+data/final/ergm_dyad_year_eun.csv         ~545k rows — directed dyad-year, EU as EUN
+data/final/ergm_dyad_year_eu_disagg.csv   EU disputes disaggregated to individual member states
 
 Design notes
 ------------
@@ -98,14 +98,14 @@ def backward_impute_lags(df, base_col, lag_cols):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STEP 1: wto_cases_enriched.csv
+# STEP 1: final/wto_cases_enriched.csv
 # ══════════════════════════════════════════════════════════════════════════════
 
 def build_cases_enriched():
     """Join case metadata with severity scores and HS sections."""
-    print("[Step 1] Building wto_cases_enriched.csv ...")
+    print("[Step 1] Building final/wto_cases_enriched.csv ...")
 
-    cases    = pd.read_csv(p("wto_cases_v2.csv"))
+    cases    = pd.read_csv(p("reference/wto_cases_v2.csv"))
     severity = pd.read_csv(o("severity_scores_raw.csv"))
     hs       = pd.read_csv(o("case_hs_sections.csv"))
     hs_exp   = pd.read_csv(o("case_section_expanded.csv"))
@@ -136,14 +136,14 @@ def build_cases_enriched():
         lambda x: sections_per_case.get(x, 0) == 21
     ).fillna(False)
 
-    out_path = p("wto_cases_enriched.csv")
+    out_path = p("final/wto_cases_enriched.csv")
     cases.to_csv(out_path, index=False)
     print(f"  -> {out_path}  ({len(cases)} rows, {len(cases.columns)} cols)")
     return cases
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STEP 2: wto_dyadic_enriched.csv
+# STEP 2: final/wto_dyadic_enriched.csv
 # ══════════════════════════════════════════════════════════════════════════════
 
 def build_dyadic_enriched(cases_enriched):
@@ -151,10 +151,10 @@ def build_dyadic_enriched(cases_enriched):
     Join wto_dyadic_v2 with case attributes; assign dyadic_severity by role;
     add disputed sector trade for t, t-1, t-2, t-3.
     """
-    print("[Step 2] Building wto_dyadic_enriched.csv ...")
+    print("[Step 2] Building final/wto_dyadic_enriched.csv ...")
 
-    dyadic  = pd.read_csv(p("wto_dyadic_v2.csv"))
-    sec_tr  = pd.read_csv(p("bilateral_trade_section_wto.csv"),
+    dyadic  = pd.read_csv(p("interim/wto_dyadic_v2.csv"))
+    sec_tr  = pd.read_csv(p("final/bilateral_trade_section_wto.csv"),
                           usecols=["year","exporter","importer",
                                    "section_num","trade_value_ij_s",
                                    "partner_sector_dependence"])
@@ -247,7 +247,7 @@ def build_dyadic_enriched(cases_enriched):
     )
     dyadic.loc[dyadic[cr_mask].index, "is_most_severe_for_dyad_year"] = idx.values
 
-    out_path = p("wto_dyadic_enriched.csv")
+    out_path = p("final/wto_dyadic_enriched.csv")
     dyadic.to_csv(out_path, index=False)
     print(f"  -> {out_path}  ({len(dyadic)} rows, {len(dyadic.columns)} cols)")
     return dyadic
@@ -312,7 +312,7 @@ def build_annual_wto_counts(dyadic_enriched):
 
 def aggregate_section_covariates(sec_path):
     """
-    Aggregate bilateral_trade_section_wto.csv to (year, exporter, importer) level.
+    Aggregate final/bilateral_trade_section_wto.csv to (year, exporter, importer) level.
 
     Columns produced
     ----------------
@@ -326,7 +326,7 @@ def aggregate_section_covariates(sec_path):
                        = max share of importer j's section-s exports that go to i.
                        Proxy for j's reliance on i as an export market (i's leverage over j).
     """
-    print("[Step 3b] Aggregating section-level covariates from bilateral_trade_section_wto.csv ...")
+    print("[Step 3b] Aggregating section-level covariates from final/bilateral_trade_section_wto.csv ...")
 
     sec = pd.read_csv(sec_path, usecols=[
         "year", "exporter", "importer",
@@ -517,7 +517,7 @@ def build_tp_covariates(dyadic_enriched):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STEP 6: Build ergm_dyad_year_eun.csv
+# STEP 6: Build final/ergm_dyad_year_eun.csv
 # ══════════════════════════════════════════════════════════════════════════════
 
 def build_ergm_eun(dyadic_enriched, annual_counts, tp_covariates, eun_node_attrs):
@@ -525,17 +525,17 @@ def build_ergm_eun(dyadic_enriched, annual_counts, tp_covariates, eun_node_attrs
     Build the main ERGM directed dyad-year dataset with EUN as unitary EU actor.
     Universe: bilateral_trade_wto.
     """
-    print("[Step 6] Building ergm_dyad_year_eun.csv ...")
+    print("[Step 6] Building final/ergm_dyad_year_eun.csv ...")
 
-    trade    = pd.read_csv(p("bilateral_trade_wto.csv"))
-    meta     = pd.read_csv(p("country_meta_1995_2024.csv"))
-    eu_mem   = pd.read_csv(p("eu_membership_1995_2024.csv"))
+    trade    = pd.read_csv(p("interim/bilateral_trade_wto.csv"))
+    meta     = pd.read_csv(p("final/country_meta_1995_2024.csv"))
+    eu_mem   = pd.read_csv(p("reference/eu_membership_1995_2024.csv"))
 
     # Fix EUN DESTA
     trade = fix_eun_desta(trade, eu_mem)
 
     # Section-level covariates
-    sec_covs = aggregate_section_covariates(p("bilateral_trade_section_wto.csv"))
+    sec_covs = aggregate_section_covariates(p("final/bilateral_trade_section_wto.csv"))
     trade = trade.merge(sec_covs, on=["year", "exporter", "importer"], how="left")
 
     # Meta column selection
@@ -731,14 +731,14 @@ def build_ergm_eun(dyadic_enriched, annual_counts, tp_covariates, eun_node_attrs
     df["tp_with_j_comp_i"] = df["tp_with_j_comp_i"].fillna(0).astype(int)
     df["tp_count_i_supporting_j"] = df["tp_count_i_supporting_j"].fillna(0).astype(int)
 
-    out_path = p("ergm_dyad_year_eun.csv")
+    out_path = p("final/ergm_dyad_year_eun.csv")
     df.to_csv(out_path, index=False)
     print(f"  -> {out_path}  ({len(df):,} rows, {len(df.columns)} cols)")
     return df
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# STEP 7: Build ergm_dyad_year_eu_disagg.csv
+# STEP 7: Build final/ergm_dyad_year_eu_disagg.csv
 # ══════════════════════════════════════════════════════════════════════════════
 
 def build_ergm_eu_disagg(ergm_eun, dyadic_enriched):
@@ -753,14 +753,14 @@ def build_ergm_eu_disagg(ergm_eun, dyadic_enriched):
       1. Propagate dispute flags from EUN rows to individual member rows (EUN-only cases)
       2. Drop EUN rows
     """
-    print("[Step 7] Building ergm_dyad_year_eu_disagg.csv ...")
+    print("[Step 7] Building final/ergm_dyad_year_eu_disagg.csv ...")
 
-    eu_mem = pd.read_csv(p("eu_membership_1995_2024.csv"))
+    eu_mem = pd.read_csv(p("reference/eu_membership_1995_2024.csv"))
     eu_by_year = eu_mem[eu_mem["eu_member"]==1]\
                      .groupby("year")["iso3c"].apply(set).to_dict()
 
     # Identify EUN-only vs mixed cases
-    dyadic = pd.read_csv(p("wto_dyadic_v2.csv"))
+    dyadic = pd.read_csv(p("interim/wto_dyadic_v2.csv"))
     dyadic["case_id"] = dyadic["case"].apply(case_str_to_int)
     eu_all_iso = set(eu_mem["iso3c"].unique())
 
@@ -838,7 +838,7 @@ def build_ergm_eu_disagg(ergm_eun, dyadic_enriched):
     # Drop EUN rows
     df = df[(df["exporter"] != "EUN") & (df["importer"] != "EUN")].copy()
 
-    out_path = p("ergm_dyad_year_eu_disagg.csv")
+    out_path = p("final/ergm_dyad_year_eu_disagg.csv")
     df.to_csv(out_path, index=False)
     print(f"  -> {out_path}  ({len(df):,} rows, {len(df.columns)} cols)")
     return df
@@ -853,10 +853,10 @@ def verify_outputs():
     print("\n[Step 8] Verification summary")
     print("=" * 60)
     files = [
-        ("wto_cases_enriched.csv",       "data"),
-        ("wto_dyadic_enriched.csv",      "data"),
-        ("ergm_dyad_year_eun.csv",       "data"),
-        ("ergm_dyad_year_eu_disagg.csv", "data"),
+        ("final/wto_cases_enriched.csv",       "data"),
+        ("final/wto_dyadic_enriched.csv",      "data"),
+        ("final/ergm_dyad_year_eun.csv",       "data"),
+        ("final/ergm_dyad_year_eu_disagg.csv", "data"),
     ]
     for fname, loc in files:
         path = p(fname) if loc=="data" else o(fname)
@@ -896,8 +896,8 @@ def main():
     annual_counts = build_annual_wto_counts(dyadic_enriched)
 
     # Step 4
-    eu_mem = pd.read_csv(p("eu_membership_1995_2024.csv"))
-    meta   = pd.read_csv(p("country_meta_1995_2024.csv"))
+    eu_mem = pd.read_csv(p("reference/eu_membership_1995_2024.csv"))
+    meta   = pd.read_csv(p("final/country_meta_1995_2024.csv"))
     keep_cols = [c for c in meta.columns if c not in META_EXCLUDE]
     eun_attrs = build_eun_node_attrs(meta[keep_cols], eu_mem)
 

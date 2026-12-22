@@ -9,10 +9,10 @@ aggregate EUN node. Individual members include intra-EU trade in their
 totals; EUN excludes it.
 
 Outputs:
-  - Data/bilateral_trade_aggregate.csv     (dyad-year level)
-  - Data/bilateral_trade_by_section.csv    (dyad-year-section level)
-  - Data/baci_to_iso3_mapping.csv          (reference mapping)
-  - Data/eu_membership_1995_2024.csv       (EU membership panel)
+  - Data/interim/bilateral_trade_aggregate.csv     (dyad-year level)
+  - Data/interim/bilateral_trade_by_section.csv    (dyad-year-section level)
+  - Data/reference/baci_to_iso3_mapping.csv          (reference mapping)
+  - Data/reference/eu_membership_1995_2024.csv       (EU membership panel)
 """
 
 import os
@@ -25,13 +25,13 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 # -- Paths --------------------------------------------------------------------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BACI_DIR = os.path.join(BASE_DIR, "data", "BACI_HS92")
+BACI_DIR = os.path.join(BASE_DIR, "data", "raw", "BACI_HS92")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 OUTPUT_DIR = DATA_DIR  # output CSVs go to Data/
 
 BACI_CC_FILE = os.path.join(BACI_DIR, "country_codes_V202601.csv")
 HS_SECTION_FILE = os.path.join(BACI_DIR, "hs_section_mapping_v2.csv")
-PANEL_FILE = os.path.join(DATA_DIR, "country_meta_1995_2024.csv")
+PANEL_FILE = os.path.join(DATA_DIR, "final/country_meta_1995_2024.csv")
 
 YEARS = range(1995, 2025)
 
@@ -575,7 +575,7 @@ def main():
         "total_exports_i",
     ]
     dya_out = dya_all[dya_cols].sort_values(["year", "exporter", "importer"])
-    dya_path = os.path.join(OUTPUT_DIR, "bilateral_trade_aggregate.csv")
+    dya_path = os.path.join(OUTPUT_DIR, "interim/bilateral_trade_aggregate.csv")
     dya_out.to_csv(dya_path, index=False)
     print(f"  Saved: {dya_path} ({len(dya_out):,} rows)")
 
@@ -589,7 +589,7 @@ def main():
         "total_exports_i", "total_exports_i_s",
     ]
     dys_out = dys_all[dys_cols].sort_values(["year", "exporter", "importer", "section_num"])
-    dys_path = os.path.join(OUTPUT_DIR, "bilateral_trade_by_section.csv")
+    dys_path = os.path.join(OUTPUT_DIR, "interim/bilateral_trade_by_section.csv")
     dys_out.to_csv(dys_path, index=False)
     print(f"  Saved: {dys_path} ({len(dys_out):,} rows)")
 
@@ -600,13 +600,13 @@ def main():
         ccode = iso3_to_ccode.get(iso3, np.nan)
         mapping_rows.append({"baci_code": code, "iso3": iso3, "ccode": ccode, "country_name": name})
     mapping_df = pd.DataFrame(mapping_rows)
-    mapping_path = os.path.join(OUTPUT_DIR, "baci_to_iso3_mapping.csv")
+    mapping_path = os.path.join(OUTPUT_DIR, "reference/baci_to_iso3_mapping.csv")
     mapping_df.to_csv(mapping_path, index=False)
     print(f"  Saved: {mapping_path} ({len(mapping_df)} codes)")
 
     # EU membership panel
     eu_panel = build_eu_membership_panel()
-    eu_path = os.path.join(OUTPUT_DIR, "eu_membership_1995_2024.csv")
+    eu_path = os.path.join(OUTPUT_DIR, "reference/eu_membership_1995_2024.csv")
     eu_panel.to_csv(eu_path, index=False)
     print(f"  Saved: {eu_path} ({len(eu_panel)} rows)")
 

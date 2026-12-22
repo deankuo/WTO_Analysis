@@ -16,7 +16,7 @@
 #   is a separate observation. Clustered SEs by complainant (iso3_c).
 #
 # Key IV: atopally — formal military alliance (ATOP v5.1), time-varying,
-#         matched at consultation year from bilateral_trade_wto.csv.
+#         matched at consultation year from interim/bilateral_trade_wto.csv.
 #
 # H2 DV — final_stage (ordered, 4 levels):
 #   0 = Consultation only  (never reached panel)
@@ -60,10 +60,10 @@ suppressPackageStartupMessages({
 # 1. LOAD DATA
 # =============================================================================
 
-dyadic <- read.csv("data/wto_dyadic_enriched.csv",
+dyadic <- read.csv("data/final/wto_dyadic_enriched.csv",
                    stringsAsFactors = FALSE, fileEncoding = "UTF-8")
-trade  <- read.csv("data/bilateral_trade_wto.csv",  stringsAsFactors = FALSE)
-meta   <- read.csv("data/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
+trade  <- read.csv("data/interim/bilateral_trade_wto.csv",  stringsAsFactors = FALSE)
+meta   <- read.csv("data/final/country_meta_1995_2024.csv", stringsAsFactors = FALSE)
 
 cat("Dyadic rows total:", nrow(dyadic), "\n")
 

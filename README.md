@@ -14,18 +14,18 @@ This project analyzes World Trade Organization (WTO) dispute settlement cases th
 ```
 WTO/
 ├── data/
-│   ├── country_meta_1995_2024.csv      # Country-year panel (196 x 30 years, 77 cols)
-│   ├── wto_cases_v2.csv                # Case metadata (644 cases, 29 cols)
+│   ├── final/country_meta_1995_2024.csv      # Country-year panel (196 x 30 years, 77 cols)
+│   ├── reference/wto_cases_v2.csv                # Case metadata (644 cases, 29 cols)
 │   ├── wto_cases_harmonized.csv        # Harmonized case data with standardized names
-│   ├── wto_dyadic_v2.csv               # WTO dispute dyads (8,154 rows, 36 cols)
-│   ├── wto_cases_enriched.csv          # Case metadata + severity + HS sections (644 rows) [ERGM]
-│   ├── wto_dyadic_enriched.csv         # Case-dyad + severity by role + sector trade (8,154 rows) [ERGM]
-│   ├── bilateral_trade_wto.csv         # Dyad-year trade + ATOP + DESTA (545k rows)
-│   ├── bilateral_trade_section_wto.csv # Dyad-year-section trade (6.4M rows)
-│   ├── desta_panel_1995_2025.csv       # DESTA trade agreement panel (235k rows)
-│   ├── wto_mem_list.csv                # WTO membership list (166 members)
-│   ├── ergm_dyad_year_eun.csv          # ERGM base: ~545k directed dyad-years, EUN as unitary actor [ERGM]
-│   ├── ergm_dyad_year_eu_disagg.csv    # ERGM base: EU disputes disaggregated to member states [ERGM]
+│   ├── interim/wto_dyadic_v2.csv               # WTO dispute dyads (8,154 rows, 36 cols)
+│   ├── final/wto_cases_enriched.csv          # Case metadata + severity + HS sections (644 rows) [ERGM]
+│   ├── final/wto_dyadic_enriched.csv         # Case-dyad + severity by role + sector trade (8,154 rows) [ERGM]
+│   ├── interim/bilateral_trade_wto.csv         # Dyad-year trade + ATOP + DESTA (545k rows)
+│   ├── final/bilateral_trade_section_wto.csv # Dyad-year-section trade (6.4M rows)
+│   ├── interim/desta_panel_1995_2025.csv       # DESTA trade agreement panel (235k rows)
+│   ├── reference/wto_mem_list.csv                # WTO membership list (166 members)
+│   ├── final/ergm_dyad_year_eun.csv          # ERGM base: ~545k directed dyad-years, EUN as unitary actor [ERGM]
+│   ├── final/ergm_dyad_year_eu_disagg.csv    # ERGM base: EU disputes disaggregated to member states [ERGM]
 │   └── output/
 │       ├── industry_extraction.csv     # RAG: product descriptions, explicit HS codes (626 rows)
 │       ├── case_hs_sections.csv        # RAG: HS section classification per case (626 rows)
@@ -56,14 +56,14 @@ WTO/
 │   ├── build_all_data.py               # Rebuild all analysis datasets in dependency order
 │   ├── build_country_panel.py          # country_meta: WTO + ideal points + V-Dem + WDI/WGI + NMC + EUN
 │   ├── build_desta_panel.py            # DESTA trade-agreement dyad-year panel
-│   ├── build_dyadic_v2.py              # wto_cases_v2.csv -> wto_dyadic_v2.csv
+│   ├── build_dyadic_v2.py              # reference/wto_cases_v2.csv -> interim/wto_dyadic_v2.csv
 │   ├── impute_eun_meta.py              # EUN aggregation rules (used by build_country_panel.py)
 │   ├── build_baci_trade.py             # BACI trade aggregation (dual EU representation)
 │   ├── build_dyadic_datasets.py        # Merge ATOP + DESTA + WTO filter
 │   └── build_ergm_data.py              # ERGM data construction (cases + dyadic + panel datasets)
 ├── notebooks/                          # Step-by-step data construction with checks (call src/ functions)
-│   ├── 01_country_panel.ipynb          # sources -> country_meta_1995_2024.csv
-│   ├── 02_dyadic_trade.ipynb           # BACI + DESTA + ATOP + WTO filter -> bilateral_trade_wto.csv
+│   ├── 01_country_panel.ipynb          # sources -> final/country_meta_1995_2024.csv
+│   ├── 02_dyadic_trade.ipynb           # BACI + DESTA + ATOP + WTO filter -> interim/bilateral_trade_wto.csv
 │   └── 03_cases_dyads_ergm.ipynb       # cases -> dyads -> ERGM datasets
 ├── R/                                  # Run from the repo root (open WTO.Rproj); paths are root-relative
 │   ├── data_processing/                # data.Rmd, build_section_similarity.R, missing_data_log.R, visualization.R
@@ -192,10 +192,10 @@ Builds analysis-ready datasets for Exponential Random Graph Model (ERGM) and dya
 
 | File | Unit | Rows | Description |
 |------|------|------|-------------|
-| `data/wto_cases_enriched.csv` | Case | 644 | `wto_cases_v2` + severity + HS sections + `consultation_year` |
-| `data/wto_dyadic_enriched.csv` | Case-dyad | 8,154 | `wto_dyadic_v2` + severity by role + disputed sector trade (t, t-1, t-2, t-3) |
-| `data/ergm_dyad_year_eun.csv` | Directed dyad-year | ~545k | Full universe from `bilateral_trade_wto`; EU as unitary actor (EUN) |
-| `data/ergm_dyad_year_eu_disagg.csv` | Directed dyad-year | ~545k | EU disputes disaggregated to individual EU member state rows |
+| `data/final/wto_cases_enriched.csv` | Case | 644 | `wto_cases_v2` + severity + HS sections + `consultation_year` |
+| `data/final/wto_dyadic_enriched.csv` | Case-dyad | 8,154 | `wto_dyadic_v2` + severity by role + disputed sector trade (t, t-1, t-2, t-3) |
+| `data/final/ergm_dyad_year_eun.csv` | Directed dyad-year | ~545k | Full universe from `bilateral_trade_wto`; EU as unitary actor (EUN) |
+| `data/final/ergm_dyad_year_eu_disagg.csv` | Directed dyad-year | ~545k | EU disputes disaggregated to individual EU member state rows |
 
 ### Key Design Decisions
 
@@ -204,7 +204,7 @@ Builds analysis-ready datasets for Exponential Random Graph Model (ERGM) and dya
 - **Severity**: `dyadic_severity` assigned by relationship role — complainant-respondent: case score; third_party-respondent: 0.5 (placeholder until TP scoring complete); complainant-third_party: 0
 - **Multiple cases per dyad-year**: two versions — `_max` (most severe) and `_avg` (average)
 - **Trade lags**: t-1, t-2, t-3 for trade covariates; backward imputation: 1995→NaN, 1996→t-2=t-3=t-1, 1997→t-3=t-2
-- **Node attributes**: contemporaneous (year t), from `country_meta_1995_2024.csv` (48 columns, suffixed `_1`/`_2`)
+- **Node attributes**: contemporaneous (year t), from `final/country_meta_1995_2024.csv` (48 columns, suffixed `_1`/`_2`)
 - **EU DESTA fix**: EUN rows inherit `label=1` if any EU member state has a trade agreement with the partner country
 - **EU node attributes**: gdp + pop summed from member states; other vars averaged
 - **EU disaggregation rule**: 395 EUN-only cases → expand to all EU members; 37 mixed cases (EUN + individual members) → drop EUN row, keep individual members; 30 individual-EU-member-only cases → unchanged
@@ -253,22 +253,22 @@ python src/build_ergm_data.py
 
 | File | Unit | Rows | Cols | Sources |
 |------|------|------|------|---------|
-| `data/country_meta_1995_2024.csv` | Country-year | 5,880 | 77 | WTO, WDI, WGI, UN Voting, V-Dem, COW NMC, EU/ATOP |
-| `data/wto_panel_1995_2024.csv` | Country-year | 5,880 | 18 | WTO subset of above |
-| `data/wto_mem_list.csv` | WTO member | 166 | 5 | WTO official records |
+| `data/final/country_meta_1995_2024.csv` | Country-year | 5,880 | 77 | WTO, WDI, WGI, UN Voting, V-Dem, COW NMC, EU/ATOP |
+| `data/reference/wto_panel_1995_2024.csv` | Country-year | 5,880 | 18 | WTO subset of above |
+| `data/reference/wto_mem_list.csv` | WTO member | 166 | 5 | WTO official records |
 
 ### Dyadic Data
 
 | File | Unit | Rows | Description |
 |------|------|------|-------------|
-| `data/wto_dyadic_v2.csv` | Case-dyad | 8,154 | WTO dispute country pairs with case metadata (36 cols) |
-| `data/bilateral_trade_wto.csv` | Directed dyad-year | 545,333 | BACI trade + ATOP alliances + DESTA agreements, WTO-filtered |
-| `data/bilateral_trade_section_wto.csv` | Directed dyad-year-section | 6,374,486 | Sector-level trade, WTO-filtered |
-| `data/desta_panel_1995_2025.csv` | Undirected dyad-year | 235,011 | DESTA trade agreement panel |
+| `data/interim/wto_dyadic_v2.csv` | Case-dyad | 8,154 | WTO dispute country pairs with case metadata (36 cols) |
+| `data/interim/bilateral_trade_wto.csv` | Directed dyad-year | 545,333 | BACI trade + ATOP alliances + DESTA agreements, WTO-filtered |
+| `data/final/bilateral_trade_section_wto.csv` | Directed dyad-year-section | 6,374,486 | Sector-level trade, WTO-filtered |
+| `data/interim/desta_panel_1995_2025.csv` | Undirected dyad-year | 235,011 | DESTA trade agreement panel |
 
 ### WTO Case Data
 
-- **644 cases** (DS1–DS644) in `wto_cases_v2.csv`: complainant, respondent, third parties, product, dispute_stage, current_status, key facts, summary (29 columns)
+- **644 cases** (DS1–DS644) in `reference/wto_cases_v2.csv`: complainant, respondent, third parties, product, dispute_stage, current_status, key facts, summary (29 columns)
 - **Country name harmonization**: European Communities → European Union, Turkey → Türkiye
 - **9,417 PDFs** across 626 folders (DS1–DS626), processed into 42 document types
 - RAG pipeline limited to DS1–DS626 (documents collected); cases DS627+ have metadata only
