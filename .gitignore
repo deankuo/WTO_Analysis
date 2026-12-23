@@ -4,7 +4,7 @@ Processed_WTO_Data/
 Result/
 *.json
 *.csv
-output/*
+output/
 !output/table/
 WTO.Rproj
 
