@@ -9,6 +9,9 @@ library(modelsummary)
 # Section  5    litigation effect by industry                       -> Table 1
 # Section  6    industry x export similarity                        -> Table 2
 # Section  7    monthly event study, similarity in disputed industry -> Table 3
+#               and the co-author's stacked DiD with industry        -> Tables 4-6
+#               interactions (7f) and an exposure control (7g)
+# Sections 5-6 (annual panel) are robustness checks for the stacked DiD in section 7.
 # Section  8    LaTeX tables (output/table/)
 
 annual   <- read.csv("./data/did/icews_annual_regression_panel.csv")
@@ -309,25 +312,53 @@ es <- merge(
 # centre, so that treated:post is the effect at average similarity
 es$sim_disputed_c <- es$sim_disputed - mean(disputed$sim_disputed)
 
-# ---- 7c. Outcomes and period ----
+# ---- 7c. Outcomes and periods ----
 
 es$log_force_posture      <- log1p(es$force_posture_count)
 es$log_threat             <- log1p(es$threat_count)
 es$log_military_signaling <- log1p(es$military_signaling_count)
 es$log_tension            <- log1p(es$tension_count)
 
-# 1 = filing month or later
-es$post <- as.integer(es$event_time >= 0)
+# Event periods, exactly as in "WTO litigation.R"
+
+es$period <- ifelse(
+  es$event_time < 0,
+  "pre_period",
+  ifelse(
+    es$event_time == 0,
+    "filing",
+    ifelse(
+      es$event_time <= 6,
+      "months_1_6",
+      ifelse(
+        es$event_time <= 12,
+        "months_7_12",
+        "months_13_24"
+      )
+    )
+  )
+)
+
+es$period <- factor(
+  es$period,
+  levels = c("pre_period", "filing", "months_1_6", "months_7_12", "months_13_24")
+)
+
+# treated dyad x similarity in the disputed industry (0 for control dyads)
+es$treated_sim <- es$treated * es$sim_disputed_c
 
 # ---- 7d. Models ----
 #
-# treated:post                 = effect of filing at average disputed-industry similarity
-# treated:post:sim_disputed_c  = how that effect changes with disputed-industry similarity
-# post:sim_disputed_c          = needed so the line above compares treated with controls
+# Same periods as "WTO litigation.R", with similarity added.
+# i(period, treated)         = effect of filing at average disputed-industry similarity
+# i(period, treated_sim)     = how that effect changes with disputed-industry similarity
+# i(period, sim_disputed_c)  = needed so the line above compares treated with controls
 
 event_force <- feols(
   log_force_posture ~
-    treated:post + post:sim_disputed_c + treated:post:sim_disputed_c |
+    i(period, treated, ref = "pre_period") +
+    i(period, sim_disputed_c, ref = "pre_period") +
+    i(period, treated_sim, ref = "pre_period") |
     stack_dyad_fe + stack_month_fe,
   data = es,
   vcov = ~original_dyad
@@ -337,7 +368,9 @@ summary(event_force)
 
 event_threat <- feols(
   log_threat ~
-    treated:post + post:sim_disputed_c + treated:post:sim_disputed_c |
+    i(period, treated, ref = "pre_period") +
+    i(period, sim_disputed_c, ref = "pre_period") +
+    i(period, treated_sim, ref = "pre_period") |
     stack_dyad_fe + stack_month_fe,
   data = es,
   vcov = ~original_dyad
@@ -347,7 +380,9 @@ summary(event_threat)
 
 event_ms <- feols(
   log_military_signaling ~
-    treated:post + post:sim_disputed_c + treated:post:sim_disputed_c |
+    i(period, treated, ref = "pre_period") +
+    i(period, sim_disputed_c, ref = "pre_period") +
+    i(period, treated_sim, ref = "pre_period") |
     stack_dyad_fe + stack_month_fe,
   data = es,
   vcov = ~original_dyad
@@ -357,7 +392,9 @@ summary(event_ms)
 
 event_tension <- feols(
   log_tension ~
-    treated:post + post:sim_disputed_c + treated:post:sim_disputed_c |
+    i(period, treated, ref = "pre_period") +
+    i(period, sim_disputed_c, ref = "pre_period") +
+    i(period, treated_sim, ref = "pre_period") |
     stack_dyad_fe + stack_month_fe,
   data = es,
   vcov = ~original_dyad
@@ -417,6 +454,223 @@ pretrend_tension <- feols(
 )
 
 etable(pretrend_force, pretrend_threat, pretrend_ms, pretrend_tension)
+
+# ---- 7f. The stacked DiD of "WTO litigation.R" with industry interactions ----
+#
+# Same model as the co-author's Table 1, estimated once on all 147 stacks.
+# The filing effect is allowed to differ by the industry of the WTO case.
+# The industry belongs to the case, so the treated dyad and its 5 controls
+# always have the same industry.
+
+stack_industry <- merge(
+  unique(events[, c("stack_id", "case_id", "hs_section")]),
+  cases[, c("case_id", "case_type")],
+  by = "case_id"
+)
+
+stack_industry$primary <- as.integer(
+  stack_industry$case_type == "product" & stack_industry$hs_section %in% 1:5
+)
+stack_industry$manuf <- as.integer(
+  stack_industry$case_type == "product" & stack_industry$hs_section %in% 6:21
+)
+stack_industry$policy <- as.integer(stack_industry$case_type == "policy")
+
+stack_industry <- aggregate(
+  cbind(primary, manuf, policy) ~ stack_id,
+  data = stack_industry,
+  FUN = max
+)
+
+# One industry per stack
+
+stack_industry$industry <- NA
+stack_industry$industry[stack_industry$primary == 1] <- "primary"
+stack_industry$industry[stack_industry$manuf == 1]   <- "manuf"
+stack_industry$industry[stack_industry$policy == 1]  <- "policy"
+
+# Five stacks fall into two groups. They are assigned by hand to the industry
+# that matters most in the case (provisional; to be checked manually).
+#   stack  64  DS261  Chile -> Uruguay      tax on beverages, tobacco, fuels, cars
+#   stack  66  DS270 + DS271  Philippines -> Australia  fresh fruit, vegetables, pineapple
+#   stack 106  DS433  Japan -> China        rare earths, tungsten, molybdenum
+#   stack 117  DS457  Guatemala -> Peru     agricultural products
+#   stack 118  DS458  Cuba -> Australia     tobacco plain packaging
+
+two_groups <- stack_industry$primary + stack_industry$manuf + stack_industry$policy > 1
+stack_industry$stack_id[two_groups]
+
+stack_industry$industry[stack_industry$stack_id %in% c(64, 66, 106, 117, 118)] <- "primary"
+
+table(stack_industry$industry)
+
+es <- merge(
+  es,
+  stack_industry[, c("stack_id", "industry")],
+  by = "stack_id"
+)
+
+# treated dyad of a primary-goods case, a manufactures case, a policy case
+
+es$treated_primary <- es$treated * as.integer(es$industry == "primary")
+es$treated_manuf   <- es$treated * as.integer(es$industry == "manuf")
+es$treated_policy  <- es$treated * as.integer(es$industry == "policy")
+
+# (A) Filing effect in each industry.
+#     Each coefficient: treated vs controls in that industry, relative to the
+#     24 months before filing.
+
+industry_event_force <- feols(
+  log_force_posture ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_event_threat <- feols(
+  log_threat ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_event_ms <- feols(
+  log_military_signaling ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_event_tension <- feols(
+  log_tension ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+etable(industry_event_force, industry_event_threat, industry_event_ms, industry_event_tension)
+
+# (B) The same model written as an interaction with manufactures as the baseline.
+#     treated          = filing effect for manufactures
+#     treated_primary  = primary goods minus manufactures
+#     treated_policy   = policy cases minus manufactures
+#     This shows whether the industries differ significantly from each other.
+
+industry_diff_force <- feols(
+  log_force_posture ~
+    i(period, treated, ref = "pre_period") +
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_diff_threat <- feols(
+  log_threat ~
+    i(period, treated, ref = "pre_period") +
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_diff_ms <- feols(
+  log_military_signaling ~
+    i(period, treated, ref = "pre_period") +
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_diff_tension <- feols(
+  log_tension ~
+    i(period, treated, ref = "pre_period") +
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+etable(industry_diff_force, industry_diff_threat, industry_diff_ms, industry_diff_tension)
+
+# ---- 7g. Robustness: control for how much the dyad is in the news ----
+#
+# log_events_l1 = log(1 + all ICEWS events of the dyad) in the previous month.
+# It is not in the main model because filing itself raises the number of events.
+
+exposure_month <- es[, c("stack_id", "original_dyad", "mindex", "event_count")]
+exposure_month$mindex <- exposure_month$mindex + 1
+exposure_month$log_events_l1 <- log1p(exposure_month$event_count)
+
+es <- merge(
+  es,
+  exposure_month[, c("stack_id", "original_dyad", "mindex", "log_events_l1")],
+  by = c("stack_id", "original_dyad", "mindex"),
+  all.x = TRUE
+)
+
+industry_robust_force <- feols(
+  log_force_posture ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") +
+    log_events_l1 |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_robust_threat <- feols(
+  log_threat ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") +
+    log_events_l1 |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_robust_ms <- feols(
+  log_military_signaling ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") +
+    log_events_l1 |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+industry_robust_tension <- feols(
+  log_tension ~
+    i(period, treated_primary, ref = "pre_period") +
+    i(period, treated_manuf, ref = "pre_period") +
+    i(period, treated_policy, ref = "pre_period") +
+    log_events_l1 |
+    stack_dyad_fe + stack_month_fe,
+  data = es,
+  vcov = ~original_dyad
+)
+
+etable(industry_robust_force, industry_robust_threat, industry_robust_ms, industry_robust_tension)
 
 # ============================================================
 # 8. LaTeX tables
@@ -501,21 +755,156 @@ modelsummary(
     "Tension" = event_tension
   ),
   coef_map = c(
-    "treated:post" = "Filing",
-    "treated:post:sim_disputed_c" = "Filing $\\times$ Similarity in disputed industry",
-    "post:sim_disputed_c" = "Post $\\times$ Similarity in disputed industry"
+    "period::filing:treated" = "Filing month",
+    "period::months_1_6:treated" = "Months 1--6",
+    "period::months_7_12:treated" = "Months 7--12",
+    "period::months_13_24:treated" = "Months 13--24",
+    "period::filing:treated_sim" = "Filing month $\\times$ Similarity",
+    "period::months_1_6:treated_sim" = "Months 1--6 $\\times$ Similarity",
+    "period::months_7_12:treated_sim" = "Months 7--12 $\\times$ Similarity",
+    "period::months_13_24:treated_sim" = "Months 13--24 $\\times$ Similarity"
   ),
   estimate = "{estimate}{stars}",
   statistic = "({std.error})",
   stars = table_stars,
-  gof_omit = "AIC|BIC|Log.Lik|RMSE|F|FE|R2",
+  gof_map = c("nobs", "r.squared"),
+  add_rows = data.frame(
+    "Stacks",
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id)))
+  ),
   title = "WTO Consultation, Disputed-Industry Similarity and ICEWS Event Counts",
   notes = c(
     "OLS on log(1 + monthly count); stack-dyad and stack-month fixed effects; standard errors clustered by dyad.",
     "Each stack is one WTO case with 1 treated and 5 matched control dyads, months -24 to 24.",
-    "Similarity in disputed industry: export similarity in the HS sections of the case, year before filing, centred.",
+    "Reference period: the 24 months before filing.",
+    "Similarity: export similarity in the HS sections of the case, year before filing, centred; its own period terms are not shown.",
     "* p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01."
   ),
   escape = FALSE,
   output = "./output/table/litigation_industry_event.tex"
+)
+
+# ---- Tables 4-6: stacked DiD with industry interactions ----
+
+industry_period_names <- c(
+  "period::filing:treated_primary" = "Primary goods: Filing month",
+  "period::months_1_6:treated_primary" = "Primary goods: Months 1--6",
+  "period::months_7_12:treated_primary" = "Primary goods: Months 7--12",
+  "period::months_13_24:treated_primary" = "Primary goods: Months 13--24",
+  "period::filing:treated_manuf" = "Manufactures: Filing month",
+  "period::months_1_6:treated_manuf" = "Manufactures: Months 1--6",
+  "period::months_7_12:treated_manuf" = "Manufactures: Months 7--12",
+  "period::months_13_24:treated_manuf" = "Manufactures: Months 13--24",
+  "period::filing:treated_policy" = "Policy cases: Filing month",
+  "period::months_1_6:treated_policy" = "Policy cases: Months 1--6",
+  "period::months_7_12:treated_policy" = "Policy cases: Months 7--12",
+  "period::months_13_24:treated_policy" = "Policy cases: Months 13--24",
+  "log_events_l1" = "Log ICEWS events (previous month)"
+)
+
+difference_names <- c(
+  "period::filing:treated" = "Filing month",
+  "period::months_1_6:treated" = "Months 1--6",
+  "period::months_7_12:treated" = "Months 7--12",
+  "period::months_13_24:treated" = "Months 13--24",
+  "period::filing:treated_primary" = "Filing month $\\times$ Primary goods",
+  "period::months_1_6:treated_primary" = "Months 1--6 $\\times$ Primary goods",
+  "period::months_7_12:treated_primary" = "Months 7--12 $\\times$ Primary goods",
+  "period::months_13_24:treated_primary" = "Months 13--24 $\\times$ Primary goods",
+  "period::filing:treated_policy" = "Filing month $\\times$ Policy case",
+  "period::months_1_6:treated_policy" = "Months 1--6 $\\times$ Policy case",
+  "period::months_7_12:treated_policy" = "Months 7--12 $\\times$ Policy case",
+  "period::months_13_24:treated_policy" = "Months 13--24 $\\times$ Policy case"
+)
+
+event_notes <- c(
+  "OLS on log(1 + monthly count); stack-dyad and stack-month fixed effects; standard errors clustered by dyad.",
+  "Industry of the WTO case: primary goods (HS sections 1-5), manufactures (HS sections 6-21), policy cases.",
+  "Reference period: the 24 months before filing.",
+  "* p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01."
+)
+
+difference_notes <- c(
+  "OLS on log(1 + monthly count); stack-dyad and stack-month fixed effects; standard errors clustered by dyad.",
+  "Rows 1-4: effect of filing for manufactures cases. Interaction rows: difference from manufactures.",
+  "Reference period: the 24 months before filing.",
+  "* p $<$ 0.10, ** p $<$ 0.05, *** p $<$ 0.01."
+)
+
+modelsummary(
+  list(
+    "Force posture" = industry_event_force,
+    "Threats" = industry_event_threat,
+    "Military signaling" = industry_event_ms,
+    "Tension" = industry_event_tension
+  ),
+  coef_map = industry_period_names,
+  estimate = "{estimate}{stars}",
+  statistic = "({std.error})",
+  stars = table_stars,
+  gof_map = c("nobs", "r.squared"),
+  add_rows = data.frame(
+    "Stacks",
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id)))
+  ),
+  title = "The Effect of WTO Litigation by Industry",
+  notes = event_notes,
+  escape = FALSE,
+  output = "./output/table/litigation_event_industry.tex"
+)
+
+modelsummary(
+  list(
+    "Force posture" = industry_diff_force,
+    "Threats" = industry_diff_threat,
+    "Military signaling" = industry_diff_ms,
+    "Tension" = industry_diff_tension
+  ),
+  coef_map = difference_names,
+  estimate = "{estimate}{stars}",
+  statistic = "({std.error})",
+  stars = table_stars,
+  gof_map = c("nobs", "r.squared"),
+  add_rows = data.frame(
+    "Stacks",
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id)))
+  ),
+  title = "The Effect of WTO Litigation: Differences across Industries",
+  notes = difference_notes,
+  escape = FALSE,
+  output = "./output/table/litigation_event_industry_diff.tex"
+)
+
+modelsummary(
+  list(
+    "Force posture" = industry_robust_force,
+    "Threats" = industry_robust_threat,
+    "Military signaling" = industry_robust_ms,
+    "Tension" = industry_robust_tension
+  ),
+  coef_map = industry_period_names,
+  estimate = "{estimate}{stars}",
+  statistic = "({std.error})",
+  stars = table_stars,
+  gof_map = c("nobs", "r.squared"),
+  add_rows = data.frame(
+    "Stacks",
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id))),
+    as.character(length(unique(es$stack_id)))
+  ),
+  title = "The Effect of WTO Litigation by Industry, Controlling for Event Exposure",
+  notes = event_notes,
+  escape = FALSE,
+  output = "./output/table/litigation_event_industry_robust.tex"
 )
